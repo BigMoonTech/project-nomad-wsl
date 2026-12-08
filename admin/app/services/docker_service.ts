@@ -29,6 +29,14 @@ import { KIWIX_LIBRARY_CMD } from '../../constants/kiwix.js'
 import { DEFAULT_OLLAMA_CONTEXT_LENGTH } from '../../constants/ollama.js'
 import { ContainerRegistryService } from './container_registry_service.js'
 import {
+  canMigrateKolibriRuntime,
+  isNomadKolibriImage,
+  isNomadKolibriRelease,
+  NOMAD_KOLIBRI_IMAGE,
+  NOMAD_KOLIBRI_SOURCE,
+  selectKolibriRuntimeImage,
+} from '../utils/kolibri_runtime.js'
+import {
   canMigrateOllamaRuntime,
   isNomadOllamaImage,
   isNomadOllamaRelease,
@@ -104,6 +112,25 @@ export class DockerService {
   /** Use the same runtime offer in the manual update picker and scheduled checks. */
   async getAvailableServiceUpdates(service: Service, hostArch: string) {
     const registry = new ContainerRegistryService()
+    if (
+      service.service_name === SERVICE_NAMES.KOLIBRI_GEN2 &&
+      !service.is_custom &&
+      !service.is_user_modified &&
+      canMigrateKolibriRuntime(service.container_image)
+    ) {
+      const updates = await registry.getAvailableUpdates(
+        NOMAD_KOLIBRI_IMAGE,
+        hostArch,
+        NOMAD_KOLIBRI_SOURCE,
+        '1.0.0'
+      )
+      return updates
+        .filter((update) => isNomadKolibriRelease(update.tag))
+        .map((update) => ({
+          ...update,
+          description: 'Kolibri 0.19.5 with the unavailable-content page fix',
+        }))
+    }
     const canOfferManagedRuntime =
       service.service_name === SERVICE_NAMES.OLLAMA &&
       !service.is_custom &&
@@ -771,23 +798,26 @@ export class DockerService {
       }
 
       // Ollama selects its GPU/runtime variant below before pulling the image.
+      const installImage =
+        service.service_name === SERVICE_NAMES.KOLIBRI_GEN2
+          ? selectKolibriRuntimeImage(
+              service.container_image,
+              !service.is_custom && !service.is_user_modified
+            )
+          : service.container_image
       const imageExists =
         service.service_name === SERVICE_NAMES.OLLAMA ||
-        (await this._checkImageExists(service.container_image))
+        (await this._checkImageExists(installImage))
       if (imageExists && service.service_name !== SERVICE_NAMES.OLLAMA) {
         this._broadcast(
           service.service_name,
           'image-exists',
-          `Docker image ${service.container_image} already exists locally. Skipping pull...`
+          `Docker image ${installImage} already exists locally. Skipping pull...`
         )
       } else if (!imageExists) {
         // Start pulling the Docker image and wait for it to complete
-        this._broadcast(
-          service.service_name,
-          'pulling',
-          `Pulling Docker image ${service.container_image}...`
-        )
-        await this.pullImage(service.container_image)
+        this._broadcast(service.service_name, 'pulling', `Pulling Docker image ${installImage}...`)
+        await this.pullImage(installImage)
       }
 
       if (service.service_name === SERVICE_NAMES.KIWIX) {
@@ -836,7 +866,7 @@ export class DockerService {
       }
 
       // GPU-aware configuration for Ollama
-      let finalImage = service.container_image
+      let finalImage = installImage
       let runtimeArch = ''
       let gpuHostConfig = containerConfig?.HostConfig || {}
       let amdGpuConfigured = false
@@ -1080,6 +1110,10 @@ export class DockerService {
       )
       service.installed = true
       service.installation_status = 'idle'
+      if (service.service_name === SERVICE_NAMES.KOLIBRI_GEN2 && isNomadKolibriImage(finalImage)) {
+        service.container_image = finalImage
+        service.source_repo = NOMAD_KOLIBRI_SOURCE
+      }
       if (isNomadOllamaImage(finalImage)) {
         if (!(await this._waitForOllamaApi(container)))
           throw new Error('Ollama API did not become ready')
@@ -1968,6 +2002,13 @@ export class DockerService {
         ? currentImage.substring(0, currentImage.lastIndexOf(':'))
         : currentImage
       let newImage = `${imageBase}:${targetVersion}`
+      if (serviceName === SERVICE_NAMES.KOLIBRI_GEN2) {
+        newImage = selectKolibriRuntimeImage(
+          currentImage,
+          !service.is_custom && !service.is_user_modified,
+          targetVersion
+        )
+      }
       let runtimeImage = newImage
       let runtimeArch = ''
 
@@ -2214,6 +2255,8 @@ export class DockerService {
         // Update DB
         service.container_image = newImage
         if (isNomadOllamaImage(newImage)) service.source_repo = NOMAD_OLLAMA_SOURCE
+        if (serviceName === SERVICE_NAMES.KOLIBRI_GEN2 && isNomadKolibriImage(newImage))
+          service.source_repo = NOMAD_KOLIBRI_SOURCE
         service.available_update_version = null
         await service.save()
 

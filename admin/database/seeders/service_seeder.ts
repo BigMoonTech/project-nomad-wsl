@@ -3,6 +3,7 @@ import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { ModelAttributes } from '@adonisjs/lucid/types/model'
 import env from '#start/env'
 import { SERVICE_NAMES } from '../../constants/service_names.js'
+import { NOMAD_KOLIBRI_IMAGE, NOMAD_KOLIBRI_SOURCE } from '../../app/utils/kolibri_runtime.js'
 import { KIWIX_LIBRARY_CMD } from '../../constants/kiwix.js'
 import {
   mergeContainerConfigPreservingHostPorts,
@@ -182,8 +183,8 @@ export default class ServiceSeeder extends BaseSeeder {
       display_order: 2,
       description: 'Interactive learning platform with video courses and exercises',
       icon: 'IconSchool',
-      container_image: 'learningequality/kolibri:0.19.4',
-      source_repo: 'https://github.com/learningequality/kolibri',
+      container_image: NOMAD_KOLIBRI_IMAGE,
+      source_repo: NOMAD_KOLIBRI_SOURCE,
       container_command: null,
       container_config: JSON.stringify({
         HostConfig: {

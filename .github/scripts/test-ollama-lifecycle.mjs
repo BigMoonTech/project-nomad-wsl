@@ -23,7 +23,10 @@ try {
     assert.equal(probedUrl, 'http://nomad_ollama:11434/api/tags')
   } finally { globalThis.fetch = realFetch }
   const official = 'ollama/ollama:0.40.16'
-  const managed = 'ghcr.io/bigmoontech/project-nomad-wsl-ollama:1.35.105'
+  const { SystemService } = await import('./app/services/system_service.js')
+  const { nomadOllamaRelease } = await import('./app/utils/ollama_runtime.js')
+  const managedVersion = nomadOllamaRelease(SystemService.getAppVersion())
+  const managed = `ghcr.io/bigmoontech/project-nomad-wsl-ollama:${managedVersion}`
   const name = 'nomad_ollama'
   const binds = ['/opt/project-nomad/storage/ollama:/root/.ollama']
   const ports = { '11434/tcp': [{ HostIp: '127.0.0.1', HostPort: '12434' }] }
@@ -34,7 +37,7 @@ try {
   try {
     ContainerRegistryService.prototype.getAvailableUpdates = async (...args) => {
       registryArgs = args
-      return [{ tag: '1.35.105', isLatest: true }, { tag: '1.35.104', isLatest: false }]
+      return [{ tag: managedVersion, isLatest: true }, { tag: '1.35.104', isLatest: false }]
     }
     const docker = new DockerService()
     docker._detectGPUType = async () => ({ type: 'nvidia' })
@@ -42,7 +45,7 @@ try {
     const updates = await docker.getAvailableServiceUpdates(service, 'arm64')
     assert.equal(registryArgs[0], managed)
     assert.equal(registryArgs[3], '1.0.0')
-    assert.deepEqual(updates.map((update) => update.tag), ['1.35.105'])
+    assert.deepEqual(updates.map((update) => update.tag), [managedVersion])
     assert.match(updates[0].description, /Ollama 0\.40\.16/)
     await docker.getAvailableServiceUpdates(service, 'amd64')
     assert.equal(registryArgs[0], official)
@@ -99,7 +102,7 @@ try {
     docker._waitForOllamaApi = async () => { healthChecks++; return scenario.healthy !== false }
     if (scenario.fresh) await docker._createContainer(service, structuredClone(config))
     else {
-      const result = await docker.updateContainer(name, scenario.target || '1.35.105')
+      const result = await docker.updateContainer(name, scenario.target || managedVersion)
       assert.equal(result.success, scenario.healthy !== false, JSON.stringify(result))
     }
     assert.equal(pulled, scenario.expected)

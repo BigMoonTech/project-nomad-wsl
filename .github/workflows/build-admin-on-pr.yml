@@ -21,17 +21,7 @@ jobs:
           docker build --build-arg VERSION=ci -t nomad-admin:ci .
           docker run --rm --entrypoint node nomad-admin:ci -e \
             "require('@openzim/libzim'); require('sharp'); require('node:assert/strict').equal(require('./version.json').version, 'ci')"
-          docker run --rm --network none --memory=512m --entrypoint node nomad-admin:ci --test \
-            tests/unit/native_dependencies.spec.js \
-            tests/unit/exec_timeout.spec.js \
-            tests/unit/wsl_disk.spec.js \
-            tests/unit/regional_map_lfs.spec.js \
-            tests/unit/map_assets_archive.spec.js \
-            tests/unit/http_dependencies.spec.js \
-            tests/unit/compression_middleware.spec.js \
-            tests/unit/model_popularity.spec.js \
-            tests/unit/ollama_runtime.spec.js \
-            tests/unit/ollama_compute.spec.js
+          bash .github/scripts/test-unit-image.sh nomad-admin:ci
           docker run --rm --entrypoint pmtiles nomad-admin:ci version
           docker build -t nomad-updater:ci install/sidecar-updater
           docker run --rm --entrypoint docker nomad-updater:ci compose version
@@ -40,6 +30,10 @@ jobs:
       - name: Fetch the previous WSL release fixture
         if: runner.arch == 'X64'
         run: git fetch --depth=1 origin tag v1.32.101
+      - name: Build and check the stable Kolibri backport
+        run: |
+          docker build -t nomad-kolibri:ci install/nomad-kolibri
+          bash .github/scripts/test-kolibri-image.sh nomad-kolibri:ci
       - name: Boot Command Center and verify migrations
         run: bash .github/scripts/smoke-compose.sh
       - name: Check native offline translation
@@ -73,7 +67,7 @@ jobs:
           npm run typecheck:client
           npm run lint
       - name: Check map timeout and WSL resource handling
-        run: node --import ts-node-maintained/register/esm --test tests/unit/exec_timeout.spec.ts tests/unit/wsl_disk.spec.ts
+        run: node --import ts-node-maintained/register/esm --test tests/unit/exec_timeout.spec.ts tests/unit/wsl_disk.spec.ts tests/unit/kolibri_runtime.spec.ts tests/unit/dark_mode_contrast.spec.ts
 
   ollama:
     strategy:
