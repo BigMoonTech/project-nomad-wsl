@@ -15,8 +15,17 @@ const shieldConfig = defineConfig({
    * Configure CSRF protection options. Refer documentation
    * to learn more
    */
+  /**
+   * Token-based CSRF stays off on purpose. It protects cookie sessions, and the
+   * Command Center has none: it would need a session store plus a token header
+   * on every fetch, Transmit and Inertia call, and would reject callers that
+   * cannot carry one. Cross-site requests are instead refused by
+   * #middleware/local_request_guard_middleware, which checks the Origin and
+   * Sec-Fetch-Site headers on every POST/PUT/PATCH/DELETE and the Host header
+   * on every request (DNS rebinding).
+   */
   csrf: {
-    enabled: false, // TODO: Enable CSRF protection
+    enabled: false,
     exceptRoutes: [],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],

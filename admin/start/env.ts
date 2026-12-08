@@ -65,6 +65,17 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
   |----------------------------------------------------------
+  | Extra host names allowed to reach the Command Center
+  |----------------------------------------------------------
+  | IP addresses, localhost, single-label LAN names and .local/.lan names
+  | always work. List any other domain you use to reach the Command Center
+  | (for example behind your own reverse proxy), comma-separated. A leading
+  | dot allows every subdomain: ".example.com".
+  */
+  NOMAD_ALLOWED_HOSTS: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
   | Creator Packs (gated content downloads)
   |----------------------------------------------------------
   | CREATOR_PACKS_APP_KEY is the shared bearer key the entitlement Worker

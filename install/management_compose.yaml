@@ -47,6 +47,9 @@ services:
       - HOST=0.0.0.0
       # URL should be set to the URL you will access the admin interface at (e.g. http://localhost:8080 or http://192.168.1.x:8080)
       - URL=replaceme
+      # Optional: if you reach the Command Center through your own domain name (e.g. a reverse proxy),
+      # list it here, comma-separated. IP addresses, localhost and .local/.lan names always work.
+      # - NOMAD_ALLOWED_HOSTS=nomad.example.com
       - DB_HOST=mysql
       # If you change the MySQL port, make sure to update this accordingly
       - DB_PORT=3306
