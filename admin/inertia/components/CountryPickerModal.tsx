@@ -357,7 +357,7 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
             max={EXTRACT_MAX_ZOOM}
             step={1}
             value={maxzoom}
-            onChange={(e) => setMaxzoom(parseInt(e.target.value, 10))}
+            onChange={(e) => setMaxzoom(Number.parseInt(e.target.value, 10))}
             className="w-full accent-desert-green"
             disabled={downloading}
           />

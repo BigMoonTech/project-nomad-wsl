@@ -175,8 +175,8 @@ export default function SystemUpdatePage(props: { system: Props }) {
         setError(null)
       }
     },
-    onError: (error: any) => {
-      const errorMessage = error?.message || 'Failed to check for updates'
+    onError: (updateError: any) => {
+      const errorMessage = updateError?.message || 'Failed to check for updates'
       setError(errorMessage)
       addNotification({ type: 'error', message: errorMessage })
     },
@@ -210,8 +210,8 @@ export default function SystemUpdatePage(props: { system: Props }) {
       // immediately rather than making the user click Check Again.
       checkVersionMutation.mutate()
     },
-    onError: (error) => {
-      console.error('Error updating setting:', error)
+    onError: (settingError) => {
+      console.error('Error updating setting:', settingError)
       addNotification({
         message: 'There was an error updating the setting. Please try again.',
         type: 'error',
@@ -221,7 +221,7 @@ export default function SystemUpdatePage(props: { system: Props }) {
 
   const subscribeToReleaseNotesMutation = useMutation({
     mutationKey: ['subscribeToReleaseNotes'],
-    mutationFn: (email: string) => api.subscribeToReleaseNotes(email),
+    mutationFn: (emailAddress: string) => api.subscribeToReleaseNotes(emailAddress),
     onSuccess: (data) => {
       if (data && data.success) {
         addNotification({
@@ -236,10 +236,10 @@ export default function SystemUpdatePage(props: { system: Props }) {
         })
       }
     },
-    onError: (error: any) => {
+    onError: (subscriptionError: any) => {
       addNotification({
         type: 'error',
-        message: `Error subscribing to release notes: ${error.message || 'Unknown error'}`,
+        message: `Error subscribing to release notes: ${subscriptionError.message || 'Unknown error'}`,
       })
     },
   })

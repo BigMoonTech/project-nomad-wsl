@@ -20,7 +20,7 @@ import {
   listDirectoryContents,
   ZIM_STORAGE_PATH,
 } from '../utils/fs.js'
-import { join, resolve, sep } from 'path'
+import { join, resolve, sep } from 'node:path'
 import { WikipediaOption, WikipediaState } from '../../types/downloads.js'
 import vine from '@vinejs/vine'
 import { wikipediaOptionsFileSchema } from '#validators/curated_collections'
@@ -166,22 +166,22 @@ export class ZimService {
         if (!downloadLink) continue
 
         // downloadLink['href'] ends with .meta4; strip that to get the actual .zim URL.
-        const download_url = downloadLink['href'].substring(0, downloadLink['href'].length - 6)
-        const file_name = download_url.split('/').pop() || `${entry.title}.zim`
-        if (existingKeys.has(file_name)) continue
+        const downloadUrl = downloadLink['href'].substring(0, downloadLink['href'].length - 6)
+        const fileName = downloadUrl.split('/').pop() || `${entry.title}.zim`
+        if (existingKeys.has(fileName)) continue
         if (seenIds.has(entry.id)) continue
         seenIds.add(entry.id)
 
-        const sizeBytes = parseInt(downloadLink['length'], 10)
+        const sizeBytes = Number.parseInt(downloadLink['length'], 10)
         accumulated.push({
           id: entry.id,
           title: entry.title,
           updated: entry.updated,
           summary: entry.summary,
           size_bytes: sizeBytes || 0,
-          download_url,
+          download_url: downloadUrl,
           author: entry.author.name,
-          file_name,
+          file_name: fileName,
           language: entry.language,
           category: entry.category,
           tags: entry.tags,
@@ -1166,8 +1166,8 @@ export class ZimService {
     if (!sizeMatch) return null
 
     const sizeStr = sizeMatch[1].replace(/\s|B$/gi, '')
-    const num = parseFloat(sizeStr)
-    if (isNaN(num)) return null
+    const num = Number.parseFloat(sizeStr)
+    if (Number.isNaN(num)) return null
 
     if (/^\d+$/.test(sizeStr)) return num
 

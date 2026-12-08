@@ -223,8 +223,10 @@ export class RagService {
     return (
       text
         // Null bytes
+        // eslint-disable-next-line no-control-regex -- Strip NUL bytes before storing extracted document text.
         .replace(/\x00/g, '')
         // Problematic control characters (keep \n, \r, \t)
+        // eslint-disable-next-line no-control-regex -- Sanitize control bytes while preserving text whitespace.
         .replace(/[\x01-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, '')
         // Invalid Unicode surrogates
         .replace(/[\uD800-\uDFFF]/g, '')
@@ -414,8 +416,8 @@ export class RagService {
 
       // Prepare all chunk texts with prefix and truncation
       const prefixedChunks: string[] = []
-      for (let i = 0; i < chunks.length; i++) {
-        let chunkText = chunks[i]
+      for (const [index, chunk] of chunks.entries()) {
+        let chunkText = chunk
 
         // Final safety check: ensure chunk + prefix fits
         const prefixText = RagService.SEARCH_DOCUMENT_PREFIX
@@ -426,7 +428,7 @@ export class RagService {
           const prefixTokens = this.estimateTokenCount(prefixText)
           const maxTokensForText = RagService.MAX_SAFE_TOKENS - prefixTokens
           logger.warn(
-            `[RAG] Chunk ${i} estimated at ${estimatedTokens} tokens (${chunkText.length} chars), truncating to ${maxTokensForText} tokens`
+            `[RAG] Chunk ${index} estimated at ${estimatedTokens} tokens (${chunkText.length} chars), truncating to ${maxTokensForText} tokens`
           )
           chunkText = this.truncateToTokenLimit(chunkText, maxTokensForText)
         }
@@ -1612,9 +1614,8 @@ export class RagService {
       // Rows before Qdrant, for the same reason as setFileActive(). Only rows
       // that change are touched, so a failed setPayload can restore exactly
       // those without flipping files that already held the target value.
-      const changedPaths = (
-        await collectionQuery().where('active', !active).select('file_path')
-      ).map((r) => r.file_path)
+      const changedRows = await collectionQuery().where('active', !active).select('file_path')
+      const changedPaths = changedRows.map((row) => row.file_path)
       const affectedCount = changedPaths.length
       await collectionQuery().update({ active })
 
@@ -2048,7 +2049,8 @@ export class RagService {
     // paths above.
     let qdrantRunning = false
     if (isReplacement && qdrantInstalled && oldFileWasIndexed) {
-      qdrantRunning = (await this.checkQdrantHealth()).online
+      const health = await this.checkQdrantHealth()
+      qdrantRunning = health.online
     }
 
     const outcome = decideContentReindex({
@@ -2166,7 +2168,8 @@ export class RagService {
    * type" and retry on every sync.
    */
   private async _discoverKbFiles(): Promise<string[]> {
-    return (await this._discoverKbFilesWithRoots()).files
+    const discovery = await this._discoverKbFilesWithRoots()
+    return discovery.files
   }
 
   /**

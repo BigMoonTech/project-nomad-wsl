@@ -42,10 +42,10 @@ export default class GpuPassthroughRemediationProvider {
 
     setImmediate(async () => {
       try {
-        const KVStore = (await import('#models/kv_store')).default
+        const { default: KVStore } = await import('#models/kv_store')
         const { DockerService } = await import('#services/docker_service')
         const { SERVICE_NAMES } = await import('../constants/service_names.js')
-        const Docker = (await import('dockerode')).default
+        const { default: Docker } = await import('dockerode')
 
         const enabledRaw = await KVStore.getValue('ai.autoFixGpuPassthrough')
         if (String(enabledRaw) === 'false') {
@@ -161,7 +161,9 @@ export default class GpuPassthroughRemediationProvider {
         // reinstall that fails to move Ollama onto the GPU (e.g. an architecture
         // Ollama has no kernels for) would otherwise trigger a reinstall every boot.
         const remediatedAtRaw = await KVStore.getValue('gpu.autoRemediatedAt')
-        const remediatedAtMs = remediatedAtRaw ? new Date(String(remediatedAtRaw)).getTime() : NaN
+        const remediatedAtMs = remediatedAtRaw
+          ? new Date(String(remediatedAtRaw)).getTime()
+          : Number.NaN
         const withinCooldown =
           Number.isFinite(remediatedAtMs) &&
           Date.now() - remediatedAtMs < AUTO_REMEDIATE_COOLDOWN_MS

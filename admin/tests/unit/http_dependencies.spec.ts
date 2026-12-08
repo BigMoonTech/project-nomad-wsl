@@ -64,17 +64,17 @@ test(
       'data:' + '/'.repeat(100000) + '/api/tags',
       'data:text/' + '/'.repeat(100000),
     ]) {
-      assert.equal((await boundedRequest(url)).code, 'ERR_BAD_REQUEST')
+      const result = await boundedRequest(url)
+      assert.equal(result.code, 'ERR_BAD_REQUEST')
     }
-    assert.equal(
-      (await boundedRequest('data:text/plain;charset=utf-8;base64,bm9tYWQvZml4dHVyZQ==')).data,
-      'nomad/fixture'
-    )
+    const result = await boundedRequest('data:text/plain;charset=utf-8;base64,bm9tYWQvZml4dHVyZQ==')
+    assert.equal(result.data, 'nomad/fixture')
   }
 )
 
 test('proxy hostname normalization cannot block the worker', { timeout: 10000 }, async () => {
-  assert.ok((await boundedRequest('http://' + '.'.repeat(100000) + 'a/', true)).code)
+  const result = await boundedRequest('http://' + '.'.repeat(100000) + 'a/', true)
+  assert.ok(result.code)
 })
 
 async function withServer(
@@ -254,10 +254,12 @@ test(
           const rejected = assert.rejects(download, /abort|cancel/i)
           try {
             for (let attempt = 0; attempt < 100; attempt++) {
-              if ((await stat(filepath + '.tmp').catch(() => null))?.size === 7) break
+              const stagedFile = await stat(filepath + '.tmp').catch(() => null)
+              if (stagedFile?.size === 7) break
               await delay(10)
             }
-            assert.equal((await stat(filepath + '.tmp')).size, 7)
+            const stagedFile = await stat(filepath + '.tmp')
+            assert.equal(stagedFile.size, 7)
           } finally {
             controller.abort()
           }

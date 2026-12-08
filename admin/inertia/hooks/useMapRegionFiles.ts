@@ -5,7 +5,11 @@ import api from '~/lib/api'
 const useMapRegionFiles = () => {
   return useQuery<FileEntry[]>({
     queryKey: ['map-region-files'],
-    queryFn: () => api.listMapRegionFiles(),
+    queryFn: async () => {
+      const files = await api.listMapRegionFiles()
+      if (!files) throw new Error('Unable to load installed map files')
+      return files
+    },
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }

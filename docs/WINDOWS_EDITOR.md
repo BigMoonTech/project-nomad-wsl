@@ -22,12 +22,13 @@ Windows can edit and check the source without starting the application.
 The React frontend has a separate TypeScript configuration. Check it with:
 
 ```sh
-npm run typecheck -- --project inertia/tsconfig.json
+npm run typecheck:client
 ```
 
-The production Vite build transpiles frontend code but does not run this separate
-typecheck. Frontend diagnostics can therefore remain even when the build and
-server typecheck pass.
+Add npm configurations for **typecheck:client** and **lint** in the same way.
+All three checks run in CI. Lint now includes the React `.tsx` pages as well as
+the server `.ts` source, using the project's shared formatting rules. The production
+Vite build transpiles frontend code; the separate check validates its types.
 
 `npm ci` installs the exact lockfile versions and replaces an incomplete
 `admin/node_modules`. `--ignore-scripts` skips native installation hooks, so this

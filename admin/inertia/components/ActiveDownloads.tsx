@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback } from 'react'
-import useDownloads, { useDownloadsProps } from '~/hooks/useDownloads'
+import useDownloads, { UseDownloadsProps } from '~/hooks/useDownloads'
 import { extractFileName, formatBytes } from '~/lib/util'
 import StyledSectionHeader from './StyledSectionHeader'
 import {
@@ -12,7 +12,7 @@ import {
 import api from '~/lib/api'
 
 interface ActiveDownloadProps {
-  filetype?: useDownloadsProps['filetype']
+  filetype?: UseDownloadsProps['filetype']
   withHeader?: boolean
 }
 

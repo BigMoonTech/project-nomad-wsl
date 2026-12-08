@@ -3,11 +3,11 @@ import {
   DoResumableDownloadWithRetryParams,
 } from '../../types/downloads.js'
 import axios, { type AxiosInstance } from 'axios'
-import { Transform } from 'stream'
+import { Transform } from 'node:stream'
 import { deleteFileIfExists, ensureDirectoryExists, getFileStatsIfExists } from './fs.js'
-import { createWriteStream } from 'fs'
-import { rename } from 'fs/promises'
-import path from 'path'
+import { createWriteStream } from 'node:fs'
+import { rename } from 'node:fs/promises'
+import path from 'node:path'
 
 /**
  * A gated source rejected this install's credentials (401/403).
@@ -105,7 +105,7 @@ export async function doResumableDownload(
   // Without this default, the validator below throws `MIME type  is not allowed`
   // and breaks all downloads from kiwix's primary host (#848).
   const contentType = headResponse.headers['content-type']?.toString() || 'application/octet-stream'
-  const totalBytes = parseInt(headResponse.headers['content-length']?.toString() || '0', 10)
+  const totalBytes = Number.parseInt(headResponse.headers['content-length']?.toString() || '0', 10)
   const supportsRangeRequests = headResponse.headers['accept-ranges'] === 'bytes'
 
   // If allowedMimeTypes is provided, check content type
@@ -158,10 +158,10 @@ export async function doResumableDownload(
     headers.Range = `bytes=${startByte}-`
   }
 
-  const fetchStream = (headers: Record<string, string>) =>
+  const fetchStream = (streamHeaders: Record<string, string>) =>
     client.get(url, {
       responseType: 'stream',
-      headers,
+      headers: streamHeaders,
       signal,
       timeout,
     })

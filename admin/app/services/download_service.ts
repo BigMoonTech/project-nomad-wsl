@@ -11,7 +11,7 @@ import {
   RunDownloadJobParams,
 } from '../../types/downloads.js'
 import type { Job, Queue } from 'bullmq'
-import { normalize } from 'path'
+import { normalize } from 'node:path'
 import { deleteFileIfExists } from '../utils/fs.js'
 import transmit from '@adonisjs/transmit/services/main'
 import { BROADCAST_CHANNELS } from '../../constants/broadcast.js'
@@ -39,7 +39,7 @@ export class DownloadService {
       }
     }
     // Backward compat: plain integer from in-flight jobs during upgrade
-    return { percent: parseInt(String(progress), 10) || 0 }
+    return { percent: Number.parseInt(String(progress), 10) || 0 }
   }
 
   /** Fetch all non-completed jobs from a queue, tagged with their current BullMQ state */
@@ -109,7 +109,7 @@ export class DownloadService {
     const modelDownloads = modelTagged.map(({ job }) => ({
       jobId: job.id!.toString(),
       url: job.data.modelName || 'Unknown Model',
-      progress: parseInt(job.progress.toString(), 10),
+      progress: Number.parseInt(job.progress.toString(), 10),
       filepath: job.data.modelName || 'Unknown Model',
       filetype: 'model',
       status: (job.failedReason ? 'failed' : 'active') as 'active' | 'failed',

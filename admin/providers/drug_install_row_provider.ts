@@ -25,7 +25,7 @@ export default class DrugInstallRowProvider {
 
     setImmediate(async () => {
       try {
-        const KVStore = (await import('#models/kv_store')).default
+        const { default: KVStore } = await import('#models/kv_store')
         const { DrugReferenceService, DRUG_DATASET_RESOURCE_ID } =
           await import('#services/drug_reference_service')
         const { CollectionManifestService } = await import('#services/collection_manifest_service')

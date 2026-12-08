@@ -59,7 +59,6 @@ export default function MarkdownEditor({ initialValue, onChange, className }: Ma
       viewRef.current = null
     }
     // Mount once; initialValue/theme changes are handled below or by remounting.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {

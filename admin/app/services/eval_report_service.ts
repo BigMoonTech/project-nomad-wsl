@@ -128,7 +128,10 @@ export class EvalReportService {
 }
 
 async function readGitState() {
-  const git = async (args: string[]) => (await run('git', args)).stdout.trim()
+  const git = async (args: string[]) => {
+    const result = await run('git', args)
+    return result.stdout.trim()
+  }
   try {
     const [sha, branch, status] = await Promise.all([
       git(['rev-parse', 'HEAD']),

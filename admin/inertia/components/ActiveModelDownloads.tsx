@@ -148,7 +148,6 @@ const ActiveModelDownloads = ({ withHeader = false }: ActiveModelDownloadsProps)
                           try {
                             await api.removeDownloadJob(download.jobId)
                           } catch (err) {
-                            // eslint-disable-next-line no-console
                             console.error('Failed to remove job:', err)
                           }
                         }

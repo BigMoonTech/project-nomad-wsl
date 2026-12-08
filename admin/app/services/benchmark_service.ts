@@ -611,9 +611,7 @@ export class BenchmarkService {
               '[BenchmarkService] NVIDIA container runtime detected, querying GPU model via nvidia-smi'
             )
 
-            const systemService = new (await import('./system_service.js')).SystemService(
-              this.dockerService
-            )
+            const systemService = new SystemService(this.dockerService)
             const nvidiaInfo = await systemService.getNvidiaSmiInfo()
             if (Array.isArray(nvidiaInfo) && nvidiaInfo.length > 0) {
               gpuModel = nvidiaInfo[0].model
@@ -655,9 +653,7 @@ export class BenchmarkService {
       // probe added in PR #804, so reuse that plumbing rather than duplicating it here.
       if (!gpuModel) {
         try {
-          const systemService = new (await import('./system_service.js')).SystemService(
-            this.dockerService
-          )
+          const systemService = new SystemService(this.dockerService)
           const sysInfo = await systemService.getSystemInfo()
           const sysGpuModel = sysInfo?.graphics?.controllers?.[0]?.model
           // Same si.graphics() source as above, so it can carry the same
@@ -1059,7 +1055,9 @@ export class BenchmarkService {
       }
 
       // Check if the benchmark model is available, pull if not
-      const ollamaService = new (await import('./ollama_service.js')).OllamaService()
+      const { OllamaService } = await import('./ollama_service.js')
+
+      const ollamaService = new OllamaService()
       const modelResponse = await ollamaService.downloadModel(AI_BENCHMARK_MODEL)
       if (!modelResponse.success) {
         throw new Error(`Model does not exist and failed to download: ${modelResponse.message}`)
@@ -1204,9 +1202,7 @@ export class BenchmarkService {
     // Model not cached → a pull is coming. Require headroom on the root FS.
     let freeBytes: number | null = null
     try {
-      const systemService = new (await import('./system_service.js')).SystemService(
-        this.dockerService
-      )
+      const systemService = new SystemService(this.dockerService)
       freeBytes = await getFreeBytes(systemService)
     } catch {
       return // couldn't measure free space — don't block on uncertainty
@@ -1494,19 +1490,19 @@ export class BenchmarkService {
     )
 
     // Scored primary metric: fail loudly instead of silently scoring zero on a parse miss
-    const eventsPerSecond = eventsMatch ? parseFloat(eventsMatch[1]) : Number.NaN
+    const eventsPerSecond = eventsMatch ? Number.parseFloat(eventsMatch[1]) : Number.NaN
     if (!eventsMatch || !Number.isFinite(eventsPerSecond) || eventsPerSecond <= 0) {
       throw new Error(
         'sysbench CPU benchmark produced no parseable events/sec — aborting (output may have changed or the test failed)'
       )
     }
 
-    const totalTime = totalTimeMatch ? parseFloat(totalTimeMatch[1]) : 30
+    const totalTime = totalTimeMatch ? Number.parseFloat(totalTimeMatch[1]) : 30
     // total_events feeds the leaderboard's W6 cross-check (events/sec must equal
     // total_events/total_time within 2%). If the count line ever fails to parse,
     // derive it from the rate so we submit a self-consistent payload rather than
     // a zero that would be rejected as "internally inconsistent".
-    const parsedTotalEvents = totalEventsMatch ? parseInt(totalEventsMatch[1]) : Number.NaN
+    const parsedTotalEvents = totalEventsMatch ? Number.parseInt(totalEventsMatch[1]) : Number.NaN
     const totalEvents =
       Number.isFinite(parsedTotalEvents) && parsedTotalEvents > 0
         ? parsedTotalEvents
@@ -1538,15 +1534,15 @@ export class BenchmarkService {
     const timeMatch = output.match(/total time:\s*([\d.]+)s/i)
 
     // Scored primary metric: fail loudly instead of silently scoring zero on a parse miss
-    const opsPerSecond = opsMatch ? parseFloat(opsMatch[1]) : Number.NaN
+    const opsPerSecond = opsMatch ? Number.parseFloat(opsMatch[1]) : Number.NaN
     if (!opsMatch || !Number.isFinite(opsPerSecond) || opsPerSecond <= 0) {
       throw new Error('sysbench memory benchmark produced no parseable ops/sec — aborting')
     }
 
     return {
       operations_per_second: opsPerSecond,
-      transfer_rate_mb_per_sec: transferMatch ? parseFloat(transferMatch[1]) : 0,
-      total_time: timeMatch ? parseFloat(timeMatch[1]) : 0,
+      transfer_rate_mb_per_sec: transferMatch ? Number.parseFloat(transferMatch[1]) : 0,
+      total_time: timeMatch ? Number.parseFloat(timeMatch[1]) : 0,
     }
   }
 
@@ -1576,13 +1572,13 @@ export class BenchmarkService {
     )
 
     // Scored primary metric: fail loudly instead of silently scoring zero on a parse miss
-    const readMbPerSec = readMatch ? parseFloat(readMatch[1]) : Number.NaN
+    const readMbPerSec = readMatch ? Number.parseFloat(readMatch[1]) : Number.NaN
     if (!readMatch || !Number.isFinite(readMbPerSec) || readMbPerSec <= 0) {
       throw new Error('sysbench disk-read benchmark produced no parseable MiB/s — aborting')
     }
 
     return {
-      reads_per_second: readsPerSecMatch ? parseFloat(readsPerSecMatch[1]) : 0,
+      reads_per_second: readsPerSecMatch ? Number.parseFloat(readsPerSecMatch[1]) : 0,
       writes_per_second: 0,
       read_mb_per_sec: readMbPerSec,
       write_mb_per_sec: 0,
@@ -1614,14 +1610,14 @@ export class BenchmarkService {
     )
 
     // Scored primary metric: fail loudly instead of silently scoring zero on a parse miss
-    const writeMbPerSec = writeMatch ? parseFloat(writeMatch[1]) : Number.NaN
+    const writeMbPerSec = writeMatch ? Number.parseFloat(writeMatch[1]) : Number.NaN
     if (!writeMatch || !Number.isFinite(writeMbPerSec) || writeMbPerSec <= 0) {
       throw new Error('sysbench disk-write benchmark produced no parseable MiB/s — aborting')
     }
 
     return {
       reads_per_second: 0,
-      writes_per_second: writesPerSecMatch ? parseFloat(writesPerSecMatch[1]) : 0,
+      writes_per_second: writesPerSecMatch ? Number.parseFloat(writesPerSecMatch[1]) : 0,
       read_mb_per_sec: 0,
       write_mb_per_sec: writeMbPerSec,
       total_time: 30,
@@ -1660,7 +1656,8 @@ export class BenchmarkService {
       // Parse logs (Docker logs include header bytes)
       const output = logs
         .toString('utf8')
-        .replace(/[\x00-\x08]/g, '') // Remove control characters
+        // eslint-disable-next-line no-control-regex -- Docker output can contain binary control bytes.
+        .replace(/[\x00-\x08]/g, '')
         .trim()
 
       // Manually remove the container after getting logs
@@ -1693,7 +1690,6 @@ export class BenchmarkService {
    * accumulated stdout so the caller's final-report regexes (the SCORED numbers)
    * parse exactly as before. onLine parsing must never throw.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   // @ts-ignore TS6133: Reserved for future live sysbench telemetry mode.
   private async _runSysbenchCommandStreaming(
     cmd: string[],
@@ -1757,7 +1753,8 @@ export class BenchmarkService {
       })
       const cleaned = logs
         .toString('utf8')
-        .replace(/[\x00-\x08]/g, '') // Remove control characters
+        // eslint-disable-next-line no-control-regex -- Docker output can contain binary control bytes.
+        .replace(/[\x00-\x08]/g, '')
         .trim()
 
       // Manually remove the container after capturing output

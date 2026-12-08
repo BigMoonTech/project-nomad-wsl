@@ -8,7 +8,7 @@ import { FileEntry } from '../../../types/files'
 import { useNotifications } from '~/context/NotificationContext'
 import { useEffect, useRef, useState } from 'react'
 import api from '~/lib/api'
-import DownloadURLModal from '~/components/DownloadURLModal'
+import DownloadUrlModal from '~/components/DownloadUrlModal'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import useDownloads from '~/hooks/useDownloads'
 import StyledSectionHeader from '~/components/StyledSectionHeader'
@@ -275,7 +275,7 @@ export default function MapsManager(props: {
 
   async function openDownloadModal() {
     openModal(
-      <DownloadURLModal
+      <DownloadUrlModal
         title="Download Map File"
         suggestedURL="e.g. https://github.com/Crosstalk-Solutions/project-nomad-maps/raw/refs/heads/master/pmtiles/california.pmtiles"
         onCancel={() => closeAllModals()}
@@ -407,7 +407,7 @@ export default function MapsManager(props: {
               <CuratedCollectionCard
                 key={collection.slug}
                 collection={collection}
-                onClick={(collection) => confirmDownload(collection)}
+                onClick={(selectedCollection) => confirmDownload(selectedCollection)}
               />
             ))}
             {curatedCollections && curatedCollections.length === 0 && (

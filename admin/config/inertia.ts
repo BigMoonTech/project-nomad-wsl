@@ -3,10 +3,10 @@ import { SystemService } from '#services/system_service'
 import { defineConfig } from '@adonisjs/inertia'
 import type { InferSharedProps } from '@adonisjs/inertia/types'
 
-let _assistantNameCache: { value: string; expiresAt: number } | null = null
+let assistantNameCache: { value: string; expiresAt: number } | null = null
 
 export function invalidateAssistantNameCache() {
-  _assistantNameCache = null
+  assistantNameCache = null
 }
 
 const inertiaConfig = defineConfig({
@@ -23,12 +23,12 @@ const inertiaConfig = defineConfig({
     environment: process.env.NODE_ENV || 'production',
     aiAssistantName: async () => {
       const now = Date.now()
-      if (_assistantNameCache && now < _assistantNameCache.expiresAt) {
-        return _assistantNameCache.value
+      if (assistantNameCache && now < assistantNameCache.expiresAt) {
+        return assistantNameCache.value
       }
       const customName = await KVStore.getValue('ai.assistantCustomName')
       const value = customName && customName.trim() ? customName : 'AI Assistant'
-      _assistantNameCache = { value, expiresAt: now + 60_000 }
+      assistantNameCache = { value, expiresAt: now + 60_000 }
       return value
     },
   },

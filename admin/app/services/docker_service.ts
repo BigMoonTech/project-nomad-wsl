@@ -5,7 +5,7 @@ import { inject } from '@adonisjs/core'
 import transmit from '@adonisjs/transmit/services/main'
 import { doResumableDownloadWithRetry } from '../utils/downloads.js'
 import { pickAmdHsaOverride } from '../utils/amd_hsa_override.js'
-import { join } from 'path'
+import { join } from 'node:path'
 import os from 'node:os'
 import env from '#start/env'
 import {
@@ -19,8 +19,8 @@ import {
 } from '../utils/fs.js'
 import { KiwixLibraryService } from './kiwix_library_service.js'
 import { SERVICE_NAMES } from '../../constants/service_names.js'
-import { exec } from 'child_process'
-import { promisify } from 'util'
+import { exec } from 'node:child_process'
+import { promisify } from 'node:util'
 import { readFile, mkdir, copyFile, chown, chmod, access, writeFile } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
 import KVStore from '#models/kv_store'
@@ -104,13 +104,13 @@ export class DockerService {
   /** Use the same runtime offer in the manual update picker and scheduled checks. */
   async getAvailableServiceUpdates(service: Service, hostArch: string) {
     const registry = new ContainerRegistryService()
-    if (
+    const canOfferManagedRuntime =
       service.service_name === SERVICE_NAMES.OLLAMA &&
       !service.is_custom &&
       !service.is_user_modified &&
-      canMigrateOllamaRuntime(service.container_image, hostArch, 'nvidia') &&
-      (await this._detectGPUType()).type === 'nvidia'
-    ) {
+      canMigrateOllamaRuntime(service.container_image, hostArch, 'nvidia')
+    const gpu = canOfferManagedRuntime ? await this._detectGPUType() : null
+    if (gpu?.type === 'nvidia') {
       const { SystemService } = await import('./system_service.js')
       const image = `${NOMAD_OLLAMA_REPOSITORY}:${nomadOllamaRelease(SystemService.getAppVersion())}`
       const updates = await registry.getAvailableUpdates(
@@ -342,7 +342,7 @@ export class DockerService {
     }
 
     // First, check if ui_location is set and is a valid port number
-    if (service.ui_location && parseInt(service.ui_location, 10)) {
+    if (service.ui_location && Number.parseInt(service.ui_location, 10)) {
       return `http://${hostname}:${service.ui_location}`
     }
 
@@ -961,7 +961,7 @@ export class DockerService {
       )
       // Built once and reused, so the AMD fallback below cannot drift from the
       // real payload as this config grows.
-      const buildCreateOptions = (image: string, hostConfig: any, env: string[]) => ({
+      const buildCreateOptions = (image: string, hostConfig: any, containerEnv: string[]) => ({
         Image: image,
         name: service.service_name,
         Labels: {
@@ -973,7 +973,7 @@ export class DockerService {
         HostConfig: hostConfig,
         ...(containerConfig?.WorkingDir && { WorkingDir: containerConfig.WorkingDir }),
         ...(containerConfig?.ExposedPorts && { ExposedPorts: containerConfig.ExposedPorts }),
-        Env: env,
+        Env: containerEnv,
         ...(service.container_command ? { Cmd: service.container_command.split(' ') } : {}),
         // Ensure container is attached to the Nomad docker network in production
         ...(process.env.NODE_ENV === 'production' && {
@@ -1104,8 +1104,12 @@ export class DockerService {
         )
 
         // Need to use dynamic imports here to avoid circular dependency
-        const ollamaService = new (await import('./ollama_service.js')).OllamaService()
-        const ragService = new (await import('./rag_service.js')).RagService(this, ollamaService)
+        const { OllamaService } = await import('./ollama_service.js')
+
+        const ollamaService = new OllamaService()
+        const { RagService } = await import('./rag_service.js')
+
+        const ragService = new RagService(this, ollamaService)
 
         ragService.discoverNomadDocs().catch((error) => {
           logger.error('[DockerService] Failed to discover Nomad docs:', error)
@@ -1659,7 +1663,8 @@ export class DockerService {
       // Secondary: install_nomad.sh writes the host-detected GPU type to a marker file in
       // the storage volume so the admin container (which lacks lspci) can read it.
       try {
-        const marker = (await readFile('/app/storage/.nomad-gpu-type', 'utf8')).trim()
+        const markerContents = await readFile('/app/storage/.nomad-gpu-type', 'utf8')
+        const marker = markerContents.trim()
         if (marker === 'nvidia') {
           // The marker records hardware even when the current driver or runtime cannot use it.
           logger.warn(
@@ -1864,7 +1869,8 @@ export class DockerService {
 
   private async _readAmdGfxMarker(): Promise<string | null> {
     try {
-      return (await readFile(AMD_GFX_MARKER_PATH, 'utf8')).trim()
+      const marker = await readFile(AMD_GFX_MARKER_PATH, 'utf8')
+      return marker.trim()
     } catch {
       // Marker absent: most likely an existing install upgraded without re-running
       // install_nomad.sh.
@@ -1968,8 +1974,8 @@ export class DockerService {
       // GPU detection runs before the pull so AMD updates pull ollama/ollama:rocm rather
       // than the standard tag. Detection result is reused below when building the new
       // container config (devices, env). Non-Ollama services skip this entirely.
-      let updatedDeviceRequests: any[] | undefined = undefined
-      let updatedAmdDevices: any[] | undefined = undefined
+      let updatedDeviceRequests: any[] | undefined
+      let updatedAmdDevices: any[] | undefined
       let updatedAmdGpuConfigured = false
       if (serviceName === SERVICE_NAMES.OLLAMA) {
         const gpuResult = await this._detectGPUType()
@@ -2047,9 +2053,8 @@ export class DockerService {
       // Clear any stale rollback container left behind by a previously failed update.
       // Otherwise the rename below collides with the existing `<name>_old` and throws,
       // which wedges every subsequent retry on the same error.
-      const staleOld = (await this.docker.listContainers({ all: true })).find((c) =>
-        c.Names.includes(`/${oldName}`)
-      )
+      const staleCandidates = await this.docker.listContainers({ all: true })
+      const staleOld = staleCandidates.find((c) => c.Names.includes(`/${oldName}`))
       if (staleOld) {
         try {
           await this.docker.getContainer(staleOld.Id).remove({ force: true })
@@ -2064,8 +2069,8 @@ export class DockerService {
       // old container back into place and start it, so a failure anywhere between here
       // and the health check never leaves the service down.
       const rollbackToOld = async () => {
-        const containers = await this.docker.listContainers({ all: true })
-        const oldRef = containers.find((c) => c.Names.includes(`/${oldName}`))
+        const rollbackContainers = await this.docker.listContainers({ all: true })
+        const oldRef = rollbackContainers.find((c) => c.Names.includes(`/${oldName}`))
         if (oldRef) {
           const rollbackContainer = this.docker.getContainer(oldRef.Id)
           await rollbackContainer.rename({ name: serviceName }).catch(() => {})
@@ -2197,10 +2202,9 @@ export class DockerService {
       if (apiReady) {
         // Healthy — clean up old container
         try {
+          const updatedContainers = await this.docker.listContainers({ all: true })
           const oldContainerRef = this.docker.getContainer(
-            (await this.docker.listContainers({ all: true })).find((c) =>
-              c.Names.includes(`/${oldName}`)
-            )?.Id || ''
+            updatedContainers.find((c) => c.Names.includes(`/${oldName}`))?.Id || ''
           )
           await oldContainerRef.remove({ force: true })
         } catch {

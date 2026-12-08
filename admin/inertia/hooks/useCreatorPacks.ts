@@ -34,7 +34,6 @@ const useCreatorPacks = (enabled = true) => {
   }
 
   return {
-    ...queryData,
     configured: queryData.data?.configured ?? false,
     packs: queryData.data?.packs ?? [],
     downloads: queryData.data?.downloads ?? [],

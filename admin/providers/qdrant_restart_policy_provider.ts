@@ -19,9 +19,9 @@ export default class QdrantRestartPolicyProvider {
 
     setImmediate(async () => {
       try {
-        const Service = (await import('#models/service')).default
+        const { default: Service } = await import('#models/service')
         const { SERVICE_NAMES } = await import('../constants/service_names.js')
-        const Docker = (await import('dockerode')).default
+        const { default: Docker } = await import('dockerode')
 
         const qdrantService = await Service.query()
           .where('service_name', SERVICE_NAMES.QDRANT)

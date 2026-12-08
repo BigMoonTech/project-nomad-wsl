@@ -327,8 +327,8 @@ check(
   'NATURAL_REMEDIES_FILE matches collections/natural_remedies.json in version + count + slugs',
   () => {
     // This test file is at admin/tests/standalone/; ../../../ reaches the repo root.
-    const __dir = dirname(fileURLToPath(import.meta.url))
-    const jsonPath = resolve(__dir, '../../../collections/natural_remedies.json')
+    const testDirectory = dirname(fileURLToPath(import.meta.url))
+    const jsonPath = resolve(testDirectory, '../../../collections/natural_remedies.json')
     const raw = JSON.parse(readFileSync(jsonPath, 'utf8')) as NaturalRemediesFile
 
     // version

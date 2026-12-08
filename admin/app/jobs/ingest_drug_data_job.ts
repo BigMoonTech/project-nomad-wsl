@@ -378,7 +378,7 @@ export class IngestDrugDataJob {
       return { manifest: params.manifest, exportDate: params.manifest.export_date }
     }
 
-    const KVStore = (await import('#models/kv_store')).default
+    const { default: KVStore } = await import('#models/kv_store')
     const marker = parseDownloadState(await KVStore.getValue('drugReference.downloadState'))
     if (!marker) {
       throw new Error('Nothing downloaded — run Download FDA data first.')
@@ -431,19 +431,17 @@ export class IngestDrugDataJob {
     // machine, and it also covers stream-json's deep `.js` subpaths that the
     // @types package doesn't map. Importing here (not at module top) keeps the
     // pure util/ helpers loadable in tests without these deps.
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore — yauzl resolved at runtime from dependencies
     const yauzl = await import('yauzl')
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore — stream-json resolved at runtime from dependencies
-    const createParser = (await import('stream-json')).default.parser
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    const { default: streamJson } = await import('stream-json')
+    const createParser = streamJson.parser
     // @ts-ignore — stream-json deep subpath resolved at runtime
-    const createPick = (await import('stream-json/filters/Pick.js')).default.pick
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    const { default: pickModule } = await import('stream-json/filters/Pick.js')
+    const createPick = pickModule.pick
     // @ts-ignore — stream-json deep subpath resolved at runtime
-    const createStreamArray = (await import('stream-json/streamers/StreamArray.js')).default
-      .streamArray
+    const { default: streamArrayModule } = await import('stream-json/streamers/StreamArray.js')
+    const createStreamArray = streamArrayModule.streamArray
 
     // Defensive: stream-json 1.9.1 (CJS) exposes its factories only as
     // `.default.parser` / `.default.pick` / `.default.streamArray` under ESM
@@ -473,7 +471,6 @@ export class IngestDrugDataJob {
 
     // Cast to `any` so callback parameters get explicit annotations below rather
     // than triggering implicit-any in tsconfigs that don't find the yauzl types.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const yauzlOpen = (yauzl as any).open as (
       path: string,
       opts: { lazyEntries: boolean; autoClose: boolean },
@@ -746,7 +743,7 @@ export class IngestDrugDataJob {
     resourceMeta?: DrugDatasetResourceMeta
   ): Promise<void> {
     // Lazy import to keep module top level free of Lucid
-    const KVStore = (await import('#models/kv_store')).default
+    const { default: KVStore } = await import('#models/kv_store')
     await KVStore.setValue('drugReference.lastUpdatedExportDate', exportDate)
 
     // Install-state write-back: when this ingest was kicked off by a curated-tier
@@ -788,8 +785,7 @@ export class IngestDrugDataJob {
    */
   private async totalDownloadedBytes(): Promise<number | null> {
     try {
-      const KVStore = (await import('#models/kv_store')).default
-      const { parseDownloadState } = await import('../../util/drug_labels.js')
+      const { default: KVStore } = await import('#models/kv_store')
       const marker = parseDownloadState(await KVStore.getValue('drugReference.downloadState'))
       if (!marker || marker.parts.length === 0) return null
       const sum = marker.parts.reduce((acc, p) => acc + (p.bytes || 0), 0)
@@ -822,7 +818,7 @@ export class IngestDrugDataJob {
       }
     }
 
-    const KVStore = (await import('#models/kv_store')).default
+    const { default: KVStore } = await import('#models/kv_store')
     await KVStore.clearValue('drugReference.downloadState')
   }
 }

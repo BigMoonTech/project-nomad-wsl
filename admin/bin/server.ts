@@ -38,9 +38,8 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
     app.ready(async () => {
       try {
-        const collectionManifestService = new (
-          await import('#services/collection_manifest_service')
-        ).CollectionManifestService()
+        const { CollectionManifestService } = await import('#services/collection_manifest_service')
+        const collectionManifestService = new CollectionManifestService()
         await collectionManifestService.reconcileFromFilesystem()
       } catch (error) {
         // Catch and log any errors during reconciliation to prevent the server from crashing

@@ -170,7 +170,6 @@ export function useBenchmarkRun(opts?: {
       unsubProgress()
       unsubTelemetry()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subscribe])
 
   const status: BenchmarkStatus | null = progress?.status ?? null

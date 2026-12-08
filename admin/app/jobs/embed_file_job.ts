@@ -5,7 +5,7 @@ import { RagService } from '#services/rag_service'
 import { DockerService } from '#services/docker_service'
 import { OllamaService } from '#services/ollama_service'
 import KbIngestState from '#models/kb_ingest_state'
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 import logger from '@adonisjs/core/services/logger'
 import fs from 'node:fs/promises'
 import { ZIM_BATCH_SIZE } from '../../constants/zim_extraction.js'
@@ -66,8 +66,9 @@ export class EmbedFileJob {
     // back to whatever the file is already assigned to, so an assignment made *before*
     // the file was indexed still reaches the vectors. Resolving it here rather than at
     // each dispatch site keeps one source of truth and covers batch continuations too.
-    const effectiveCollection =
-      collection ?? (await KbIngestState.findBy('file_path', filePath))?.collection ?? undefined
+    const ingestState =
+      collection == null ? await KbIngestState.findBy('file_path', filePath) : null
+    const effectiveCollection = collection ?? ingestState?.collection ?? undefined
 
     const isZimBatch = batchOffset !== undefined
     const batchInfo = isZimBatch ? ` (batch offset: ${batchOffset})` : ''

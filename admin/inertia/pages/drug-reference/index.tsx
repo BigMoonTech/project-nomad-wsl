@@ -367,7 +367,6 @@ export default function DrugReferenceIndex({
       const c = conditions.find((x) => x.slug === slug)
       if (c) fetchSituation(c, route, sort)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, sort])
 
   // Honor a ?situation= deep link — jump to the situation tab and select it.
@@ -380,7 +379,6 @@ export default function DrugReferenceIndex({
       setSelectedSlugs([target.slug])
       fetchSituation(target, null, 'relevance')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Intersection ("treats all of these") — drugs present in EVERY selected situation.

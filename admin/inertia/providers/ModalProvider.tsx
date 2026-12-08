@@ -33,12 +33,14 @@ const ModalsProvider: React.FC<ModalsProviderProps> = ({ children }) => {
     setPreventCloseOnOverlayClick(false) // reset
   }
 
-  const _getCurrentModals = () => {
+  const getCurrentModals = () => {
     return modals
   }
 
   return (
-    <ModalContext.Provider value={{ openModal, closeModal, closeAllModals, _getCurrentModals }}>
+    <ModalContext.Provider
+      value={{ openModal, closeModal, closeAllModals, _getCurrentModals: getCurrentModals }}
+    >
       {children}
       {Object.keys(modals).length === 0 ? null : (
         <>

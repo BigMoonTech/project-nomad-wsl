@@ -132,7 +132,7 @@ export default function CustomAppModal({
   // conflicts, resource/guard warnings and hard blocks so the user gets feedback before submitting.
   useEffect(() => {
     if (!open) return
-    const validPorts = ports.map((p) => parseInt(p.host, 10)).filter((p) => !isNaN(p))
+    const validPorts = ports.map((p) => Number.parseInt(p.host, 10)).filter((p) => !Number.isNaN(p))
     const validVolumes = volumes.filter((v) => v.host_path && v.container_path)
 
     if (validPorts.length === 0 && validVolumes.length === 0 && !image.trim()) {
@@ -231,13 +231,16 @@ export default function CustomAppModal({
 
     const validPorts = ports
       .filter((p) => p.container && p.host)
-      .map((p) => ({ container: parseInt(p.container, 10), host: parseInt(p.host, 10) }))
-      .filter((p) => !isNaN(p.container) && !isNaN(p.host))
+      .map((p) => ({
+        container: Number.parseInt(p.container, 10),
+        host: Number.parseInt(p.host, 10),
+      }))
+      .filter((p) => !Number.isNaN(p.container) && !Number.isNaN(p.host))
 
     const validVolumes = volumes.filter((v) => v.host_path && v.container_path)
     const validEnv = envVars.map((e) => e.value).filter(Boolean)
-    const parsedMemory = parseInt(memoryMb, 10)
-    const parsedCpus = parseFloat(cpus)
+    const parsedMemory = Number.parseInt(memoryMb, 10)
+    const parsedCpus = Number.parseFloat(cpus)
 
     setSubmitting(true)
     try {
@@ -249,8 +252,8 @@ export default function CustomAppModal({
         env: validEnv.length ? validEnv : undefined,
         category,
         icon,
-        memory_mb: !isNaN(parsedMemory) ? parsedMemory : undefined,
-        cpus: !isNaN(parsedCpus) ? parsedCpus : undefined,
+        memory_mb: !Number.isNaN(parsedMemory) ? parsedMemory : undefined,
+        cpus: !Number.isNaN(parsedCpus) ? parsedCpus : undefined,
         // The user has already acknowledged any conflicts via the "install anyway" checkbox.
         force: forceInstall,
       }

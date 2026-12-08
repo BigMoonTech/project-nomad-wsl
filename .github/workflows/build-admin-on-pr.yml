@@ -68,6 +68,10 @@ jobs:
         run: npm ci --ignore-scripts --include=dev
       - name: Typecheck the server source
         run: npm run typecheck
+      - name: Check React types and lint all source
+        run: |
+          npm run typecheck:client
+          npm run lint
       - name: Check map timeout and WSL resource handling
         run: node --import ts-node-maintained/register/esm --test tests/unit/exec_timeout.spec.ts tests/unit/wsl_disk.spec.ts
 

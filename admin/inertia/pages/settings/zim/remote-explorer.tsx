@@ -26,9 +26,7 @@ import {
   IconFolder,
   IconFileDownload,
   IconChevronRight,
-  IconPlus,
   IconTrash,
-  IconLibrary,
 } from '@tabler/icons-react'
 import useDebounce from '~/hooks/useDebounce'
 import CategoryCard from '~/components/CategoryCard'
@@ -48,7 +46,6 @@ const CUSTOM_LIBRARIES_KEY = 'custom-libraries'
 const CATALOG_LANGUAGES_KEY = 'catalog-languages'
 const ZIM_FILES_KEY = 'zim-files'
 
-type CustomLibrary = { id: number; name: string; base_url: string; is_default: boolean }
 type BrowseResult = {
   directories: { name: string; url: string }[]
   files: { name: string; url: string; size_bytes: number | null }[]
@@ -79,7 +76,7 @@ export default function ZimRemoteExplorer() {
   const [selectedSource, setSelectedSource] = useState<'default' | number>(() => {
     try {
       const saved = localStorage.getItem('nomad:zim-library-source')
-      if (saved && saved !== 'default') return parseInt(saved, 10)
+      if (saved && saved !== 'default') return Number.parseInt(saved, 10)
     } catch {}
     return 'default'
   })
@@ -120,6 +117,7 @@ export default function ZimRemoteExplorer() {
     queryKey: [ZIM_FILES_KEY],
     queryFn: async () => {
       const res = await api.listZimFiles()
+      if (!res) throw new Error('Failed to fetch local ZIM files.')
       return res.data.files
     },
     refetchOnWindowFocus: false,
@@ -274,7 +272,7 @@ export default function ZimRemoteExplorer() {
       setBrowseUrl(null)
       setBreadcrumbs([])
     } else {
-      const id = parseInt(value, 10)
+      const id = Number.parseInt(value, 10)
       const lib = customLibraries?.find((l) => l.id === id)
       if (lib) {
         setSelectedSource(id)

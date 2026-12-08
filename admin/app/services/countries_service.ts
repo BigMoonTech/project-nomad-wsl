@@ -1,7 +1,7 @@
-import { access, readFile, writeFile, mkdir } from 'fs/promises'
-import { join, resolve } from 'path'
-import { createHash } from 'crypto'
-import { tmpdir } from 'os'
+import { access, readFile, writeFile, mkdir } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { tmpdir } from 'node:os'
 import logger from '@adonisjs/core/services/logger'
 import type { Country, CountryCode, CountryGroup } from '../../types/maps.js'
 

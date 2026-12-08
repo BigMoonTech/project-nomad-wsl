@@ -229,8 +229,7 @@ export default class SystemController {
 
   async getAvailableVersions({ params, response }: HttpContext) {
     const serviceName = params.name
-    const service = await (await import('#models/service')).default
-      .query()
+    const service = await Service.query()
       .where('service_name', serviceName)
       .where('installed', true)
       .first()
@@ -306,8 +305,8 @@ export default class SystemController {
       config?.HostConfig?.PortBindings ?? {}
     const hostPorts = Object.values(portBindings)
       .flat()
-      .map((b) => parseInt(b.HostPort, 10))
-      .filter((p) => !isNaN(p))
+      .map((b) => Number.parseInt(b.HostPort, 10))
+      .filter((p) => !Number.isNaN(p))
 
     // Parse resource requirements from metadata (same object-guard as container_config)
     let minMemoryMB = 256

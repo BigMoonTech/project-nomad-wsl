@@ -89,7 +89,6 @@ export default function useOllamaModelDownloads() {
       timeoutsRef.current.forEach(clearTimeout)
       timeoutsRef.current.clear()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subscribe])
 
   const downloadsArray = Array.from(downloads.values())

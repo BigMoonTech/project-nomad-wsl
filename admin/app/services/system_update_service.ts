@@ -1,7 +1,7 @@
 import logger from '@adonisjs/core/services/logger'
-import { readFileSync, existsSync } from 'fs'
-import { writeFile } from 'fs/promises'
-import { join } from 'path'
+import { readFileSync, existsSync } from 'node:fs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import KVStore from '#models/kv_store'
 
 interface UpdateStatus {

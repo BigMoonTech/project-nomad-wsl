@@ -334,7 +334,7 @@ export class DownloadDrugDataJob {
     totalParts: number,
     parts: DownloadStateMarker['parts']
   ): Promise<void> {
-    const KVStore = (await import('#models/kv_store')).default
+    const { default: KVStore } = await import('#models/kv_store')
     const marker: DownloadStateMarker = {
       export_date: manifest.export_date,
       totalParts,

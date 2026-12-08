@@ -18,7 +18,7 @@ import Select from '~/components/inputs/Select'
 import StyledSectionHeader from '~/components/StyledSectionHeader'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Input from '~/components/inputs/Input'
-import { IconSearch, IconRefresh } from '@tabler/icons-react'
+import { IconSearch } from '@tabler/icons-react'
 import { formatBytes } from '~/lib/util'
 import useDebounce from '~/hooks/useDebounce'
 import ActiveModelDownloads from '~/components/ActiveModelDownloads'
@@ -125,6 +125,7 @@ export default function ModelsPage(props: {
     isFetching,
     refetch,
   } = useQuery({
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The ref is a one-shot server cache bypass, not query identity.
     queryKey: ['ollama', 'availableModels', query, limit],
     queryFn: async () => {
       const force = forceRefreshRef.current
@@ -629,7 +630,7 @@ export default function ModelsPage(props: {
                       </thead>
                       <tbody className="bg-surface-primary divide-y divide-border-subtle">
                         {record.tags.map((tag, tagIndex) => {
-                          const isInstalled = props.models.installedModels.some(
+                          const isModelInstalled = props.models.installedModels.some(
                             (mod) => mod.name === tag.name
                           )
                           return (
@@ -656,17 +657,17 @@ export default function ModelsPage(props: {
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <StyledButton
-                                  variant={isInstalled ? 'danger' : 'primary'}
+                                  variant={isModelInstalled ? 'danger' : 'primary'}
                                   onClick={() => {
-                                    if (!isInstalled) {
+                                    if (!isModelInstalled) {
                                       handleInstallModel(tag.name)
                                     } else {
                                       confirmDeleteModel(tag.name)
                                     }
                                   }}
-                                  icon={isInstalled ? 'IconTrash' : 'IconDownload'}
+                                  icon={isModelInstalled ? 'IconTrash' : 'IconDownload'}
                                 >
-                                  {isInstalled ? 'Delete' : 'Install'}
+                                  {isModelInstalled ? 'Delete' : 'Install'}
                                 </StyledButton>
                               </td>
                             </tr>

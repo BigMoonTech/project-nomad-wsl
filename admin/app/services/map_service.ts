@@ -11,7 +11,7 @@ import {
   getFile,
   ensureDirectoryExists,
 } from '../utils/fs.js'
-import { join, resolve, sep } from 'path'
+import { join, resolve, sep } from 'node:path'
 import urlJoin from 'url-join'
 import { RunDownloadJob } from '#jobs/run_download_job'
 import { RunExtractPmtilesJob } from '#jobs/run_extract_pmtiles_job'
@@ -34,10 +34,10 @@ import {
   buildPmtilesExtractArgs,
 } from '../../constants/map_regions.js'
 import { CountriesService } from './countries_service.js'
-import { execFile } from 'child_process'
-import { createHash, randomBytes } from 'crypto'
-import { tmpdir } from 'os'
-import { promisify } from 'util'
+import { execFile } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
@@ -74,11 +74,11 @@ const PMTILES_ATTRIBUTION =
   '<a href="https://github.com/protomaps/basemaps">Protomaps</a> © <a href="https://openstreetmap.org">OpenStreetMap</a>'
 const PMTILES_MIME_TYPES = ['application/vnd.pmtiles', 'application/octet-stream']
 
-interface IMapService {
+interface MapServiceCallbacks {
   downloadRemoteSuccessCallback: DownloadRemoteSuccessCallback
 }
 
-export class MapService implements IMapService {
+export class MapService implements MapServiceCallbacks {
   private readonly mapStoragePath = '/storage/maps'
   private readonly baseStylesFile = 'nomad-base-styles.json'
   private readonly basemapsAssetsDir = 'basemaps-assets'
@@ -89,7 +89,8 @@ export class MapService implements IMapService {
   private worldBasemapInFlight: Promise<void> | null = null
 
   async listRegions() {
-    const files = (await this.listAllMapStorageItems()).filter(
+    const storageItems = await this.listAllMapStorageItems()
+    const files = storageItems.filter(
       (item) =>
         item.type === 'file' &&
         item.name.endsWith('.pmtiles') &&
@@ -351,7 +352,7 @@ export class MapService implements IMapService {
       }
 
       const contentLength = response.headers['content-length']
-      const size = contentLength ? parseInt(contentLength.toString(), 10) : 0
+      const size = contentLength ? Number.parseInt(contentLength.toString(), 10) : 0
 
       return { filename, size }
     } catch (error: any) {
@@ -376,7 +377,7 @@ export class MapService implements IMapService {
 
     const rawStyles = JSON.parse(baseStyle.toString()) as BaseStylesFile
 
-    const regions = (await this.listRegions()).files
+    const { files: regions } = await this.listRegions()
 
     /** If we have the host, use it to build public URLs, otherwise we'll fallback to defaults
      * This is mainly useful because we need to know what host the user is accessing from in order to
@@ -909,7 +910,7 @@ export class MapService implements IMapService {
 
     const byteLine = output.match(/archive\s+size\s+of\s+([\d,.]+)\s*(B|KB|MB|GB|TB|bytes?)?/i)
     if (byteLine) {
-      const raw = parseFloat(byteLine[1].replace(/,/g, ''))
+      const raw = Number.parseFloat(byteLine[1].replace(/,/g, ''))
       const unit = (byteLine[2] ?? 'B').toUpperCase()
       const multipliers: Record<string, number> = {
         B: 1,
@@ -925,7 +926,7 @@ export class MapService implements IMapService {
 
     const tileLine = output.match(/(?:tiles\s+to\s+extract|tiles)[^\d]*([\d,]+)/i)
     if (tileLine) {
-      tiles = parseInt(tileLine[1].replace(/,/g, ''), 10) || 0
+      tiles = Number.parseInt(tileLine[1].replace(/,/g, ''), 10) || 0
     }
 
     return { tiles, bytes }

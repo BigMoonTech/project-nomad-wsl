@@ -1,6 +1,6 @@
 import { XMLBuilder, XMLParser } from 'fast-xml-parser'
-import { readFile, writeFile, rename, readdir } from 'fs/promises'
-import { join } from 'path'
+import { readFile, writeFile, rename, readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { Archive } from '@openzim/libzim'
 import {
   KIWIX_LIBRARY_XML_PATH,

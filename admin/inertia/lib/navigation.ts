@@ -44,8 +44,8 @@ export function getServiceLink(ui_location: string, customUrl?: string | null): 
   }
 
   // Check if the ui location is a port number
-  const parsedPort = parseInt(ui_location, 10)
-  if (!isNaN(parsedPort)) {
+  const parsedPort = Number.parseInt(ui_location, 10)
+  if (!Number.isNaN(parsedPort)) {
     // If it's a port number, return a link to the service on that port
     return `http://${window.location.hostname}:${parsedPort}`
   }

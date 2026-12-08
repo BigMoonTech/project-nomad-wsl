@@ -3,7 +3,7 @@ import StyledModal, { StyledModalProps } from './StyledModal'
 import Input from './inputs/Input'
 import api from '~/lib/api'
 
-export type DownloadURLModalProps = Omit<
+export type DownloadUrlModalProps = Omit<
   StyledModalProps,
   'onConfirm' | 'open' | 'confirmText' | 'cancelText' | 'confirmVariant' | 'children'
 > & {
@@ -11,7 +11,7 @@ export type DownloadURLModalProps = Omit<
   onPreflightSuccess?: (url: string) => void
 }
 
-const DownloadURLModal: React.FC<DownloadURLModalProps> = ({
+const DownloadUrlModal: React.FC<DownloadUrlModalProps> = ({
   suggestedURL,
   onPreflightSuccess,
   ...modalProps
@@ -91,4 +91,4 @@ const DownloadURLModal: React.FC<DownloadURLModalProps> = ({
   )
 }
 
-export default DownloadURLModal
+export default DownloadUrlModal

@@ -35,6 +35,7 @@ export default function ZimPage() {
 
   async function getFiles() {
     const res = await api.listZimFiles()
+    if (!res) throw new Error('Unable to load installed ZIM files')
     return res.data.files
   }
 

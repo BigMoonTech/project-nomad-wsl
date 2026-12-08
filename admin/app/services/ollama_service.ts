@@ -240,7 +240,9 @@ export class OllamaService {
           this.baseUrl = customUrl.trim().replace(/\/$/, '')
         } else {
           // Fall back to the local Ollama container managed by Docker
-          const dockerService = new (await import('./docker_service.js')).DockerService()
+          const { DockerService } = await import('./docker_service.js')
+
+          const dockerService = new DockerService()
           const ollamaUrl = await dockerService.getServiceURL(SERVICE_NAMES.OLLAMA)
           if (!ollamaUrl) {
             throw new Error('Ollama service is not installed or running.')
@@ -467,7 +469,7 @@ export class OllamaService {
                 }
 
                 const percent =
-                  aggTotal > 0 ? parseFloat(((aggCompleted / aggTotal) * 100).toFixed(2)) : 0
+                  aggTotal > 0 ? Number.parseFloat(((aggCompleted / aggTotal) * 100).toFixed(2)) : 0
 
                 // Throttle broadcasts. Always call the progressCallback though — the worker
                 // uses it to update job state in Redis, which should reflect the latest view.
@@ -986,7 +988,8 @@ export class OllamaService {
   }
 
   public async checkModelHasThinking(modelName: string): Promise<boolean> {
-    return (await this.getModelInfo(modelName)).hasThinking
+    const modelInfo = await this.getModelInfo(modelName)
+    return modelInfo.hasThinking
   }
 
   public async deleteModel(modelName: string): Promise<{ success: boolean; message: string }> {
@@ -1254,7 +1257,8 @@ export class OllamaService {
     // to stop the two from fighting over Ollama's single slot.
     let tasksModel: string | null = null
     try {
-      tasksModel = (await KVStore.getValue('ai.tasksModel'))?.trim() || null
+      const configuredModel = await KVStore.getValue('ai.tasksModel')
+      tasksModel = configuredModel?.trim() || null
     } catch {
       // Setting unreadable; fall through and treat it as unset.
     }
@@ -1531,7 +1535,7 @@ export class OllamaService {
                   : size.endsWith('TB')
                     ? 1_000
                     : 0
-            return parseFloat(size) * multiplier
+            return Number.parseFloat(size) * multiplier
           }
           return parseSize(a.size) - parseSize(b.size)
         })

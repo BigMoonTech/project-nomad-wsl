@@ -69,7 +69,8 @@ export class SystemService {
     // connectivity checks at a specific endpoint), then the UI-configurable value
     // stored in KVStore, and finally the built-in defaults.
     const envTestUrl = env.get('INTERNET_STATUS_TEST_URL')?.trim()
-    const kvTestUrl = (await KVStore.getValue('system.internetStatusTestUrl'))?.trim()
+    const configuredTestUrl = await KVStore.getValue('system.internetStatusTestUrl')
+    const kvTestUrl = configuredTestUrl?.trim()
     const customTestUrl = envTestUrl || kvTestUrl
 
     // If a custom test URL is provided and valid, use it exclusively.
@@ -544,7 +545,8 @@ export class SystemService {
           | undefined
         if (!savedGpuType) {
           try {
-            savedGpuType = (await readFile('/app/storage/.nomad-gpu-type', 'utf8')).trim()
+            const gpuMarker = await readFile('/app/storage/.nomad-gpu-type', 'utf8')
+            savedGpuType = gpuMarker.trim()
           } catch {}
         }
         const amdEnabledRaw = await KVStore.getValue('ai.amdGpuAcceleration')
@@ -1151,8 +1153,8 @@ export class SystemService {
         const config = svc.container_config ? JSON.parse(svc.container_config) : null
         const bindings = config?.HostConfig?.PortBindings ?? {}
         for (const binding of Object.values(bindings) as any[]) {
-          const port = parseInt(binding?.[0]?.HostPort, 10)
-          if (!isNaN(port)) occupied.add(port)
+          const port = Number.parseInt(binding?.[0]?.HostPort, 10)
+          if (!Number.isNaN(port)) occupied.add(port)
         }
       }
 

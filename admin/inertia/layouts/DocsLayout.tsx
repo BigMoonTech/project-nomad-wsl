@@ -6,7 +6,11 @@ import api from '~/lib/api'
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   const { data, isLoading } = useQuery<Array<{ title: string; slug: string }>>({
     queryKey: ['docs'],
-    queryFn: () => api.listDocs(),
+    queryFn: async () => {
+      const docs = await api.listDocs()
+      if (!docs) throw new Error('Unable to load the documentation list')
+      return docs
+    },
     refetchOnWindowFocus: false,
     staleTime: Infinity,
   })

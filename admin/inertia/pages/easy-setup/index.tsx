@@ -312,7 +312,7 @@ export default function EasySetupWizard(props: {
           const sizeStr = model.tags[0].size
           const match = sizeStr.match(/^([\d.]+)\s*(GB|MB|KB)?$/i)
           if (match) {
-            const value = parseFloat(match[1])
+            const value = Number.parseFloat(match[1])
             const unit = (match[2] || 'GB').toUpperCase()
             if (unit === 'GB') {
               totalBytes += value * 1024 * 1024 * 1024
@@ -480,7 +480,7 @@ export default function EasySetupWizard(props: {
     if (!refreshManifests.isPending) {
       refreshManifests.mutate()
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   // Set Easy Setup as visited when user lands on this page
   useEffect(() => {

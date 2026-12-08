@@ -37,7 +37,7 @@ const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>((props, ref)
   } = props
 
   const [uppy] = useState(() => {
-    const uppy = new Uppy({
+    const uploadClient = new Uppy({
       debug: true,
       restrictions: {
         maxFileSize: maxFileSize,
@@ -46,7 +46,7 @@ const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>((props, ref)
         allowedFileTypes: fileTypes || undefined,
       },
     })
-    return uppy
+    return uploadClient
   })
 
   useImperativeHandle(ref, () => ({

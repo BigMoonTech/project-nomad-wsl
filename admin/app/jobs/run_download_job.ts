@@ -3,7 +3,7 @@ import { RunDownloadJobParams, DownloadProgressData } from '../../types/download
 import { QueueService } from '#services/queue_service'
 import { doResumableDownload, GatedContentAuthError } from '../utils/downloads.js'
 import { downloadRegionalMap } from '../utils/regional_map_lfs.js'
-import { createHash } from 'crypto'
+import { createHash } from 'node:crypto'
 import { DockerService } from '#services/docker_service'
 import { ZimService } from '#services/zim_service'
 import { MapService } from '#services/map_service'
@@ -136,7 +136,7 @@ export class RunDownloadJob {
             totalBytes: progress.totalBytes,
           }
         },
-        async onComplete(url) {
+        async onComplete(downloadedUrl) {
           // The previous file recorded for this resource (if any). Hoisted out of
           // the metadata block below so the ZIM branch can decide whether this
           // download is a content UPDATE (replacing a prior file) vs a fresh
@@ -165,7 +165,7 @@ export class RunDownloadJob {
                 {
                   version: resourceMetadata.version,
                   collection_ref: resourceMetadata.collection_ref,
-                  url: url,
+                  url: downloadedUrl,
                   file_path: filepath,
                   file_size_bytes: stats ? Number(stats.size) : null,
                   installed_at: DateTime.now(),
@@ -218,7 +218,7 @@ export class RunDownloadJob {
             if (filetype === 'zim') {
               const dockerService = new DockerService()
               const zimService = new ZimService(dockerService)
-              await zimService.downloadRemoteSuccessCallback([url], true)
+              await zimService.downloadRemoteSuccessCallback([downloadedUrl], true)
 
               // Only touch the knowledge base if AI Assistant (Ollama) is installed.
               // skip_embedding opts a ZIM out entirely — Creator Pack video ZIMs are
@@ -245,7 +245,7 @@ export class RunDownloadJob {
                     const outcome = await ragService.reconcileReplacedContentFile({
                       oldFilePath: oldFilePath!,
                       newFilePath: filepath,
-                      fileName: url.split('/').pop() || '',
+                      fileName: downloadedUrl.split('/').pop() || '',
                     })
                     console.log(
                       `[RunDownloadJob] KB reconciliation for replaced ${filepath}: ${outcome}`
@@ -286,12 +286,12 @@ export class RunDownloadJob {
                   } else {
                     try {
                       await EmbedFileJob.dispatch({
-                        fileName: url.split('/').pop() || '',
+                        fileName: downloadedUrl.split('/').pop() || '',
                         filePath: filepath,
                       })
                     } catch (error) {
                       console.error(
-                        `[RunDownloadJob] Error dispatching EmbedFileJob for URL ${url}:`,
+                        `[RunDownloadJob] Error dispatching EmbedFileJob for URL ${downloadedUrl}:`,
                         error
                       )
                     }
@@ -300,11 +300,11 @@ export class RunDownloadJob {
               }
             } else if (filetype === 'map') {
               const mapsService = new MapService()
-              await mapsService.downloadRemoteSuccessCallback([url], false)
+              await mapsService.downloadRemoteSuccessCallback([downloadedUrl], false)
             }
           } catch (error) {
             console.error(
-              `[RunDownloadJob] Error in download success callback for URL ${url}:`,
+              `[RunDownloadJob] Error in download success callback for URL ${downloadedUrl}:`,
               error
             )
           }

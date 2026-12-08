@@ -1,7 +1,7 @@
-import { mkdir, open, readdir, readFile, stat, unlink } from 'fs/promises'
-import path, { join } from 'path'
+import { mkdir, open, readdir, readFile, stat, unlink } from 'node:fs/promises'
+import nodePath, { join } from 'node:path'
 import { FileEntry } from '../../types/files.js'
-import { createReadStream } from 'fs'
+import { createReadStream } from 'node:fs'
 import { LSBlockDevice, NomadDiskInfoRaw } from '../../types/system.js'
 
 export const ZIM_STORAGE_PATH = '/storage/zim'
@@ -193,7 +193,7 @@ export function matchesDevice(fsPath: string, deviceName: string): boolean {
 export function determineFileType(
   filename: string
 ): 'image' | 'pdf' | 'text' | 'docx' | 'epub' | 'zim' | 'unknown' {
-  const ext = path.extname(filename).toLowerCase()
+  const ext = nodePath.extname(filename).toLowerCase()
   if (['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tiff', '.webp'].includes(ext)) {
     return 'image'
   } else if (ext === '.pdf') {

@@ -27,7 +27,7 @@ export default class VersionCheckProvider {
 
     setImmediate(async () => {
       try {
-        const KVStore = (await import('#models/kv_store')).default
+        const { default: KVStore } = await import('#models/kv_store')
         const { SystemService } = await import('#services/system_service')
         const { isNewerVersion } = await import('../app/utils/version.js')
 

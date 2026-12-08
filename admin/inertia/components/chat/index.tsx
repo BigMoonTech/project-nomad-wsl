@@ -181,7 +181,7 @@ export default function Chat({
     refetchOnMount: false,
   })
 
-  const deleteAllSessionsMutation = useMutation({
+  const { mutate: deleteAllSessions } = useMutation({
     mutationFn: () => api.deleteAllChatSessions(),
     onSuccess: () => {
       abortCurrentStream()
@@ -193,7 +193,7 @@ export default function Chat({
     },
   })
 
-  const chatMutation = useMutation({
+  const { mutate: sendChatRequest, isPending: isChatPending } = useMutation({
     mutationFn: (request: {
       model: string
       messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
@@ -323,7 +323,7 @@ export default function Chat({
     openModal(
       <StyledModal
         title="Clear All Chat History?"
-        onConfirm={() => deleteAllSessionsMutation.mutate()}
+        onConfirm={() => deleteAllSessions()}
         onCancel={closeAllModals}
         open={true}
         confirmText="Clear All"
@@ -337,7 +337,7 @@ export default function Chat({
       </StyledModal>,
       'confirm-clear-history-modal'
     )
-  }, [openModal, closeAllModals, deleteAllSessionsMutation])
+  }, [openModal, closeAllModals, deleteAllSessions])
 
   const handleSessionSelect = useCallback(
     async (sessionId: string) => {
@@ -562,7 +562,7 @@ export default function Chat({
         }
       } else {
         // Non-streaming (legacy) path
-        chatMutation.mutate({
+        sendChatRequest({
           model: selectedModel || 'llama3.2',
           messages: chatMessages,
           sessionId: sessionId ? Number(sessionId) : undefined,
@@ -577,7 +577,7 @@ export default function Chat({
       messages,
       selectedModel,
       collectionFilter,
-      chatMutation,
+      sendChatRequest,
       queryClient,
       streamingEnabled,
       effectiveThinking,
@@ -750,7 +750,7 @@ export default function Chat({
             messages={messages}
             onSendMessage={handleSendMessage}
             visionCapability={selectedModelVisionCapability}
-            isLoading={isStreamingResponse || chatMutation.isPending}
+            isLoading={isStreamingResponse || isChatPending}
             chatSuggestions={chatSuggestions}
             chatSuggestionsEnabled={suggestionsEnabled}
             chatSuggestionsLoading={chatSuggestionsLoading}

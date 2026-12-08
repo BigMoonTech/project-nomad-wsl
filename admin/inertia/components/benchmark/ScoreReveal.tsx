@@ -118,7 +118,6 @@ export default function ScoreReveal({
   useEffect(() => {
     const id = setTimeout(fireDone, 5000)
     return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

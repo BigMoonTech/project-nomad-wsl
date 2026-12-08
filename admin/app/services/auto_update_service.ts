@@ -468,12 +468,12 @@ export class AutoUpdateService {
       case 'disabled':
         return { updated: false, reason: decision.reason }
 
-      case 'outside-window':
-      case 'no-eligible':
       // A failed release lookup is transient (offline-first appliances are
       // routinely without connectivity) — treat as a skip so it never trips the
       // backoff that auto-disables the feature. Only real update-request failures
       // (the `ready` case below) count toward MAX_CONSECUTIVE_FAILURES.
+      case 'outside-window':
+      case 'no-eligible':
       case 'eligibility-error':
         await this.recordSkip(decision.reason)
         return { updated: false, reason: decision.reason }

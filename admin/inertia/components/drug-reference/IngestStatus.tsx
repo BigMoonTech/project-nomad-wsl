@@ -15,7 +15,7 @@ interface Props {
 
 /** Format a millisecond duration as "1h 04m", "6m 12s", or "12s". */
 function fmtDuration(ms: number): string {
-  if (!isFinite(ms) || ms < 0) return '—'
+  if (!Number.isFinite(ms) || ms < 0) return '—'
   const totalSec = Math.floor(ms / 1000)
   const h = Math.floor(totalSec / 3600)
   const m = Math.floor((totalSec % 3600) / 60)
@@ -27,7 +27,7 @@ function fmtDuration(ms: number): string {
 
 /** Format a byte count as "128 MB" / "1.7 GB". */
 function fmtBytes(bytes: number): string {
-  if (!isFinite(bytes) || bytes <= 0) return ''
+  if (!Number.isFinite(bytes) || bytes <= 0) return ''
   const mb = bytes / (1024 * 1024)
   if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`
   return `${Math.round(mb)} MB`

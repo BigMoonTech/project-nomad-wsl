@@ -548,7 +548,9 @@ export class ContainerRegistryService {
 
       if (response.status === 429 && attempt < maxRetries) {
         const retryAfter = response.headers.get('retry-after')
-        const delay = retryAfter ? parseInt(retryAfter, 10) * 1000 : Math.pow(2, attempt) * 1000
+        const delay = retryAfter
+          ? Number.parseInt(retryAfter, 10) * 1000
+          : Math.pow(2, attempt) * 1000
         logger.warn(`[ContainerRegistryService] Rate limited on ${url}, retrying in ${delay}ms`)
         await new Promise((resolve) => setTimeout(resolve, delay))
         continue
