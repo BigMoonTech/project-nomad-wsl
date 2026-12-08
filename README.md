@@ -1,7 +1,7 @@
 <div align="center">
 <img src="admin/public/nomad-primary.svg" width="200" alt="Project NOMAD"/>
 
-# Project NOMAD for WSL2 and ARM64 Linux
+# Project NOMAD for Windows, Linux and NVIDIA DGX Spark
 
 ### Node for Offline Media, Archives, and Data
 
@@ -18,6 +18,14 @@
 > This unofficial fork of [Project NOMAD](https://github.com/Crosstalk-Solutions/project-nomad) by Crosstalk Solutions is maintained by BigMoonTech. Report fork-specific installation and update issues in [this repository](https://github.com/BigMoonTech/project-nomad-wsl/issues).
 
 Project NOMAD is an offline-first knowledge and education server. Its browser-based Command Center manages local reference material, maps and AI services.
+
+**Supports NVIDIA DGX Spark with native ARM64 containers**, alongside Windows with WSL2 and Docker Desktop, and x86-64 Linux. One installer and one release serve all three platforms. The fork includes an ARM64 NVIDIA AI runtime with MLX/CUDA support for NVFP4 models; see the [runtime guide](install/nomad-ollama/README.md) for model and hardware requirements.
+
+| Platform | Container runtime | Setup |
+| --- | --- | --- |
+| NVIDIA DGX Spark / ARM64 Debian or Ubuntu | Native Docker Engine | [DGX Spark setup](#dgx-spark-and-other-native-arm64-linux-hosts) |
+| Windows 10/11 | WSL2 + Docker Desktop | [Windows guide](install/windows/README.md) |
+| x86-64 Debian or Ubuntu | Native Docker Engine | [Quick Install](#quick-install-debian-based-os) |
 
 ## Installation & Quickstart
 

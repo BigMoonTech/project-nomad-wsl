@@ -2,11 +2,35 @@
 
 This guide walks through installing Project N.O.M.A.D. on Windows 10/11 using WSL2 (Windows Subsystem for Linux) and Docker Desktop. The same Linux install script is used — WSL2 provides a full Ubuntu environment and Docker Desktop provides the container engine.
 
+**A Windows-first improvement: resource numbers you can understand.** Our fork's
+WSL-aware System page shows the memory visible to NOMAD's Linux environment and
+the filesystem holding its content, with clear labels explaining what each
+figure means. A 64 GB PC showing about 32 GB in WSL, or a virtual disk reporting
+about 1 TB, comes with the context you need to make sense of it.
+
 ## Supported setup and WSL2 mount handling
 
 This fork **requires Docker Desktop** with WSL2 integration and supports only that path — installing Docker natively inside the WSL distribution is not supported. Docker Desktop handles the WSL2 integration and routes NVIDIA GPU passthrough through the Windows driver (nothing to install inside Linux), and standardizing on one actively-maintained runtime keeps the install simple and reliable to support. The install script applies all WSL2-specific adjustments automatically; no changes to `/etc/wsl.conf` and no `mount --make-rshared /` step are required.
 
 The detail behind that: on standard Linux, Project N.O.M.A.D.'s disk-collector sidecar reads host disk usage through a `/:/host:ro,rslave` bind mount. The `rslave` propagation flag requires the host root (`/`) to be a shared mount. WSL2 mounts `/` as private by default, so without intervention the container fails to start with the error `path / is mounted on / but it is not a shared or slave mount`. The upstream community WSL2 guide handles this by reconfiguring WSL — enabling systemd and adding `mount --make-rshared /` to `/etc/wsl.conf` (a per-distribution file inside the distro, not the Windows-global `.wslconfig`), then running `wsl --shutdown`. This fork instead detects WSL2 during installation and rewrites the sidecar's mount to a plain `/:/host:ro` bind, which starts without any WSL configuration changes.
+
+## Windows-aware resource reporting
+
+- **WSL Memory Usage** and **Total RAM Visible to WSL** describe the Linux
+  environment running NOMAD. This memory is shared with other Linux processes
+  and containers; it is not reserved exclusively for NOMAD. WSL2 defaults to a
+  memory limit of 50% of Windows RAM, so a 64 GB PC can show roughly 32 GB here.
+  See [Microsoft's WSL memory settings](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#main-wsl-settings).
+- **NOMAD Storage in WSL** measures the filesystem containing NOMAD's storage
+  mount, preserving the earlier fix that avoids reporting Docker's overlay
+  filesystem. A capacity around 1 TB can be the virtual disk's maximum size.
+  It does not mean that much physical Windows disk space is available or already
+  allocated. See [Microsoft's explanation of WSL virtual disk capacity](https://learn.microsoft.com/en-us/windows/wsl/disk-space).
+
+These labels retain the app's existing Linux resource measurements. They require
+no Windows reporting service or extra setup. Check Windows storage settings for
+physical drive space. If you choose to change WSL's resource allocation, schedule
+the required WSL/Docker restart after active downloads finish.
 
 ## Prerequisites
 

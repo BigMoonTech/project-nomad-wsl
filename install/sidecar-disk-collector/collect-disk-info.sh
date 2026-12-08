@@ -35,27 +35,29 @@ while true; do
     # host init process's namespace, giving us the true host mount table.
     FS_JSON="["
     FIRST=1
-    while IFS=' ' read -r dev mountpoint fstype opts _rest; do
-        # Disregard pseudo and virtual filesystems
-        [[ "$fstype" =~ ^(tmpfs|devtmpfs|squashfs|sysfs|proc|devpts|cgroup|cgroup2|overlay|nsfs|autofs|hugetlbfs|mqueue|pstore|fusectl|binfmt_misc)$ ]] && continue
-        [[ "$mountpoint" == "none" ]] && continue
+    if [[ -r /host/proc/1/mounts ]]; then
+        while IFS=' ' read -r dev mountpoint fstype opts _rest; do
+            # Disregard pseudo and virtual filesystems
+            [[ "$fstype" =~ ^(tmpfs|devtmpfs|squashfs|sysfs|proc|devpts|cgroup|cgroup2|overlay|nsfs|autofs|hugetlbfs|mqueue|pstore|fusectl|binfmt_misc)$ ]] && continue
+            [[ "$mountpoint" == "none" ]] && continue
 
-        # Skip Docker bind-mounts to individual files (e.g., /etc/resolv.conf, /etc/hostname, /etc/hosts)
-        # These are not real filesystem roots and report misleading sizes
-        [[ -f "/host${mountpoint}" ]] && continue
+            # Skip Docker bind-mounts to individual files (e.g., /etc/resolv.conf, /etc/hostname, /etc/hosts)
+            # These are not real filesystem roots and report misleading sizes
+            [[ -f "/host${mountpoint}" ]] && continue
 
-        # Use -P (POSIX) to force single-line output even when device names
-        # are long (e.g. NFS mounts), which otherwise wrap across two lines
-        STATS=$(df -P -B1 "/host${mountpoint}" 2>/dev/null | awk 'NR==2{print $2,$3,$4,$5}')
-        [[ -z "$STATS" ]] && continue
+            # Use -P (POSIX) to force single-line output even when device names
+            # are long (e.g. NFS mounts), which otherwise wrap across two lines
+            STATS=$(df -P -B1 "/host${mountpoint}" 2>/dev/null | awk 'NR==2{print $2,$3,$4,$5}')
+            [[ -z "$STATS" ]] && continue
 
-        read -r size used avail pct <<< "$STATS"
-        pct="${pct/\%/}"
+            read -r size used avail pct <<< "$STATS"
+            pct="${pct/\%/}"
 
-        [[ "$FIRST" -eq 0 ]] && FS_JSON+=","
-        FS_JSON+="{\"fs\":\"${dev}\",\"size\":${size},\"used\":${used},\"available\":${avail},\"use\":${pct},\"mount\":\"${mountpoint}\"}"
-        FIRST=0
-    done < /host/proc/1/mounts
+            [[ "$FIRST" -eq 0 ]] && FS_JSON+=","
+            FS_JSON+="{\"fs\":\"${dev}\",\"size\":${size},\"used\":${used},\"available\":${avail},\"use\":${pct},\"mount\":\"${mountpoint}\"}"
+            FIRST=0
+        done < /host/proc/1/mounts
+    fi
 
     # Fallback: if no real filesystems were found from the host mount table
     # (e.g. /host/proc/1/mounts was unreadable), try the /storage mount directly.

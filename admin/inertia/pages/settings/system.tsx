@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react'
 import SettingsLayout from '~/layouts/SettingsLayout'
 import { SystemInformationResponse } from '../../../types/system'
+import { isWsl2Kernel } from '../../../app/utils/wsl_disk'
 import { formatBytes } from '~/lib/util'
 import { getAllDiskDisplayItems } from '~/hooks/useDiskDisplayData'
 import CircularGauge from '~/components/systeminfo/CircularGauge'
@@ -18,6 +19,7 @@ export default function SettingsPage(props: {
   const { data: info } = useSystemInfo({
     initialData: props.system.info,
   })
+  const isWsl2 = isWsl2Kernel(info?.os.kernel)
 
   // Use (total - available) to reflect actual memory pressure.
   // mem.used includes reclaimable buff/cache on Linux, which inflates the number.
@@ -57,6 +59,13 @@ export default function SettingsPage(props: {
               Refreshing data every 30 seconds
             </p>
           </div>
+          {isWsl2 && (
+            <p className="mb-6 text-desert-stone-dark">
+              These readings show the resources visible to NOMAD inside WSL2. Memory is shared with
+              other Linux processes and containers. Your Windows PC may have more RAM installed
+              than WSL is configured to use.
+            </p>
+          )}
           {Number(memoryUsagePercent) > 90 && (
             <div className="mb-6">
               <Alert
@@ -87,7 +96,7 @@ export default function SettingsPage(props: {
               <div className="bg-desert-white rounded-lg p-6 border border-desert-stone-light shadow-sm hover:shadow-lg transition-shadow">
                 <CircularGauge
                   value={Number(memoryUsagePercent)}
-                  label="Memory Usage"
+                  label={isWsl2 ? 'WSL Memory Usage' : 'Memory Usage'}
                   size="lg"
                   variant="memory"
                   subtext={`${formatBytes(memoryUsed)} / ${formatBytes(info?.mem.total || 0)}`}
@@ -165,7 +174,7 @@ export default function SettingsPage(props: {
           <section className="mb-12">
             <h2 className="text-2xl font-bold text-desert-green mb-6 flex items-center gap-2">
               <div className="w-1 h-6 bg-desert-green" />
-              Memory Allocation
+              {isWsl2 ? 'WSL Memory' : 'Memory Allocation'}
             </h2>
             <div className="bg-desert-white rounded-lg p-8 border border-desert-stone-light shadow-sm hover:shadow-lg transition-shadow">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
@@ -174,7 +183,7 @@ export default function SettingsPage(props: {
                     {formatBytes(info?.mem.total || 0)}
                   </div>
                   <div className="text-sm text-desert-stone-dark uppercase tracking-wide">
-                    Total RAM
+                    {isWsl2 ? 'Total RAM Visible to WSL' : 'Total RAM'}
                   </div>
                 </div>
                 <div className="text-center">
@@ -182,7 +191,7 @@ export default function SettingsPage(props: {
                     {formatBytes(memoryUsed)}
                   </div>
                   <div className="text-sm text-desert-stone-dark uppercase tracking-wide">
-                    Used RAM
+                    {isWsl2 ? 'Used RAM in WSL' : 'Used RAM'}
                   </div>
                 </div>
                 <div className="text-center">
@@ -190,7 +199,7 @@ export default function SettingsPage(props: {
                     {formatBytes(info?.mem.available || 0)}
                   </div>
                   <div className="text-sm text-desert-stone-dark uppercase tracking-wide">
-                    Available RAM
+                    {isWsl2 ? 'Available RAM in WSL' : 'Available RAM'}
                   </div>
                 </div>
               </div>
@@ -210,9 +219,15 @@ export default function SettingsPage(props: {
           <section className="mb-12">
             <h2 className="text-2xl font-bold text-desert-green mb-6 flex items-center gap-2">
               <div className="w-1 h-6 bg-desert-green" />
-              Storage Devices
+              {isWsl2 ? 'NOMAD Storage in WSL' : 'Storage Devices'}
             </h2>
-
+            {isWsl2 && (
+              <p className="mb-4 text-desert-stone-dark">
+                Capacity and usage are measured from the filesystem holding NOMAD's content.
+                For a WSL virtual disk, capacity is its virtual limit, not the Windows physical
+                drive's size. Growing the virtual disk also requires free space on its Windows drive.
+              </p>
+            )}
             <div className="bg-desert-white rounded-lg p-8 border border-desert-stone-light shadow-sm hover:shadow-lg transition-shadow">
               {storageItems.length > 0 ? (
                 <HorizontalBarChart

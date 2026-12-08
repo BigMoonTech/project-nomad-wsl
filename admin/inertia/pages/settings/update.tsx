@@ -214,7 +214,7 @@ export default function SystemUpdatePage(props: { system: Props }) {
     mutationFn: (email: string) => api.subscribeToReleaseNotes(email),
     onSuccess: (data) => {
       if (data && data.success) {
-        addNotification({ type: 'success', message: 'Successfully subscribed to release notes!' })
+        addNotification({ type: 'success', message: 'Subscribed to the upstream Project NOMAD newsletter.' })
         setEmail('')
       } else {
         addNotification({
@@ -448,21 +448,38 @@ export default function SystemUpdatePage(props: { system: Props }) {
                 updateSettingMutation.mutate({ key: 'system.earlyAccess', value: newVal })
               }}
               disabled={updateSettingMutation.isPending}
-              label="Enable Early Access"
-              description="Receive release candidate (RC) versions before they are officially released. Note: RC versions may contain bugs and are not recommended for environments where stability and data integrity are critical."
+              label="Enable Early Access for this fork"
+              description="Include prereleases published by BigMoonTech when checking for updates. This is a local update preference, not an email signup, and it does not install Crosstalk's upstream builds. Prereleases may contain bugs; installation follows your manual or automatic update settings."
             />
           </div>
           <CoreAutoUpdateSection />
           <AppAutoUpdateSection />
           <ContentAutoUpdateSection />
           <ContentUpdatesSection />
+          <div className="bg-surface-primary rounded-lg border shadow-md p-8 mt-12">
+            <h2 className="text-lg font-bold text-desert-green">BigMoonTech fork release notifications</h2>
+            <p className="mt-2 text-desert-stone-dark">
+              For updates to this Windows, Linux and DGX Spark fork,{' '}
+              <a href="https://github.com/BigMoonTech/project-nomad-wsl" target="_blank" rel="noreferrer" className="underline">
+                open the repository on GitHub
+              </a>{' '}
+              and choose Watch → Custom → Releases. GitHub manages notifications using your account
+              settings. No email address is sent to BigMoonTech from this page.
+            </p>
+            <a href="https://github.com/BigMoonTech/project-nomad-wsl/releases" target="_blank" rel="noreferrer" className="inline-block underline mt-3">
+              View fork releases
+            </a>
+          </div>
           <div className="bg-surface-primary rounded-lg border shadow-md overflow-hidden py-6 mt-12">
             <div className="flex flex-col md:flex-row justify-between items-center p-8 gap-y-8 md:gap-y-0 gap-x-8">
               <div>
                 <h2 className="max-w-xl text-lg font-bold text-desert-green sm:text-xl lg:col-span-7">
-                  Want to stay updated with the latest from Project NOMAD? Subscribe to receive
-                  release notes directly to your inbox. Unsubscribe anytime.
+                  Upstream Project NOMAD newsletter
                 </h2>
+                <p className="mt-2 text-desert-stone-dark max-w-xl">
+                  Optional news from Crosstalk Solutions, the original Project NOMAD developers.
+                  This mailing list does not announce BigMoonTech fork releases.
+                </p>
               </div>
               <div className="flex flex-col">
                 <div className="flex gap-x-3">
@@ -483,12 +500,12 @@ export default function SystemUpdatePage(props: { system: Props }) {
                     onClick={() => subscribeToReleaseNotesMutation.mutateAsync(email)}
                     loading={subscribeToReleaseNotesMutation.isPending}
                   >
-                    Subscribe
+                    Subscribe to upstream
                   </StyledButton>
                 </div>
                 <p className="mt-2 text-sm text-desert-stone-dark">
-                  We care about your privacy. Project NOMAD will never share your email with
-                  third parties or send you spam.
+                  Selecting Subscribe sends your email to api.projectnomad.us, operated by the
+                  upstream project. Their mailing list manages delivery and unsubscribe requests.
                 </p>
               </div>
             </div>
