@@ -51,7 +51,10 @@ export class DocsService {
       // Filter out attribute-undefined errors which may be caused by emojis and special characters
       const criticalErrors = errors.filter((e) => e.error.id !== 'attribute-undefined')
       if (criticalErrors.length > 0) {
-        logger.error('Markdoc validation errors:', errors.map((e) => JSON.stringify(e.error)).join(', '))
+        logger.error(
+          'Markdoc validation errors:',
+          errors.map((e) => JSON.stringify(e.error)).join(', ')
+        )
         throw new Error('Markdoc validation failed')
       }
 
@@ -147,8 +150,8 @@ export class DocsService {
           attributes: {
             marker: { type: String },
             className: { type: String },
-            class: { type: String }
-          }
+            class: { type: String },
+          },
         },
         table: {
           render: 'Table',

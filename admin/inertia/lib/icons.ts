@@ -133,7 +133,7 @@ export const icons = {
   IconWifi,
   IconWorld,
   IconX,
-  IconXboxX
+  IconXboxX,
 } as const
 
 export type DynamicIconName = keyof typeof icons

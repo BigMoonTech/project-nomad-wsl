@@ -207,7 +207,9 @@ export class DownloadDrugDataJob {
             lastProgressTime: Date.now(),
           })
           .catch(() => {})
-        void job.updateData({ ...job.data, bytesDownloaded: progress.downloadedBytes }).catch(() => {})
+        void job
+          .updateData({ ...job.data, bytesDownloaded: progress.downloadedBytes })
+          .catch(() => {})
       },
     })
     logger.info(`[DownloadDrugDataJob] Download complete: ${zipPath} (${partBytes} bytes)`)

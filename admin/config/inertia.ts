@@ -27,7 +27,7 @@ const inertiaConfig = defineConfig({
         return _assistantNameCache.value
       }
       const customName = await KVStore.getValue('ai.assistantCustomName')
-      const value = (customName && customName.trim()) ? customName : 'AI Assistant'
+      const value = customName && customName.trim() ? customName : 'AI Assistant'
       _assistantNameCache = { value, expiresAt: now + 60_000 }
       return value
     },
@@ -38,8 +38,8 @@ const inertiaConfig = defineConfig({
    */
   ssr: {
     enabled: false,
-    entrypoint: 'inertia/app/ssr.tsx'
-  }
+    entrypoint: 'inertia/app/ssr.tsx',
+  },
 })
 
 export default inertiaConfig

@@ -4,7 +4,11 @@
  * @param version2 - The current version (e.g., "1.24.0")
  * @returns true if version1 is newer than version2
  */
-export function isNewerVersion(version1: string, version2: string, includePreReleases = false): boolean {
+export function isNewerVersion(
+  version1: string,
+  version2: string,
+  includePreReleases = false
+): boolean {
   const normalize = (v: string) => v.replace(/^v/, '')
   const [base1, pre1] = normalize(version1).split('-')
   const [base2, pre2] = normalize(version2).split('-')

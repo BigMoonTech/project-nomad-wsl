@@ -6,7 +6,12 @@ import {
   remoteDownloadWithMetadataValidator,
   selectWikipediaValidator,
 } from '#validators/common'
-import { addCustomLibraryValidator, browseLibraryValidator, idParamValidator, listRemoteZimValidator } from '#validators/zim'
+import {
+  addCustomLibraryValidator,
+  browseLibraryValidator,
+  idParamValidator,
+  listRemoteZimValidator,
+} from '#validators/zim'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -119,7 +124,9 @@ export default class ZimController {
         }
 
         const { access } = await import('fs/promises')
-        const exists = await access(finalPath).then(() => true).catch(() => false)
+        const exists = await access(finalPath)
+          .then(() => true)
+          .catch(() => false)
         if (exists) {
           part.resume()
           uploadError = 'DUPLICATE_FILENAME'

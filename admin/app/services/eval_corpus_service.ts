@@ -167,7 +167,9 @@ export class EvalCorpusService {
    * a state no fingerprint describes, and a fingerprint that does not describe
    * the store is worse than no fingerprint at all.
    */
-  async ingest(onProgress?: (docId: string, index: number, total: number) => void): Promise<IngestSummary> {
+  async ingest(
+    onProgress?: (docId: string, index: number, total: number) => void
+  ): Promise<IngestSummary> {
     const corpus = await this.loadCorpus()
     const removedBeforeIngest = await this.reset()
 
@@ -187,7 +189,10 @@ export class EvalCorpusService {
         }
         chunks += result.chunks
       } catch (error) {
-        failures.push({ docId: doc.docId, reason: error instanceof Error ? error.message : String(error) })
+        failures.push({
+          docId: doc.docId,
+          reason: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 

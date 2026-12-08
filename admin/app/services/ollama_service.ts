@@ -1,11 +1,18 @@
 import { inject } from '@adonisjs/core'
 import OpenAI from 'openai'
-import type { ChatCompletionChunk, ChatCompletionMessageParam } from 'openai/resources/chat/completions.js'
+import type {
+  ChatCompletionChunk,
+  ChatCompletionMessageParam,
+} from 'openai/resources/chat/completions.js'
 import type { Stream } from 'openai/streaming.js'
 import { Ollama } from 'ollama'
 import { ThinkTagSplitter, normalizeNonStreamed } from '../utils/think_stream.js'
 import { readContextLength, readModelfileNumCtx } from '../utils/context_window.js'
-import { compatSamplerParams, nativeSamplerOptions, readModelfileSamplers } from '../utils/sampler.js'
+import {
+  compatSamplerParams,
+  nativeSamplerOptions,
+  readModelfileSamplers,
+} from '../utils/sampler.js'
 import { compareModelsByPopularity, parseModelPulls } from '../utils/model_popularity.js'
 import { NomadOllamaModel, SamplerProfile } from '../../types/ollama.js'
 import { EMBEDDING_MODEL_NAME, FALLBACK_RECOMMENDED_OLLAMA_MODELS } from '../../constants/ollama.js'
@@ -209,17 +216,18 @@ export class OllamaService {
   private initPromise: Promise<void> | null = null
   private isOllamaNative: boolean | null = null
   private nativeProbe: Promise<boolean> | null = null
-  private activeDownloads: Map<string, Promise<{ success: boolean; message: string; retryable?: boolean }>> = new Map()
+  private activeDownloads: Map<
+    string,
+    Promise<{ success: boolean; message: string; retryable?: boolean }>
+  > = new Map()
   // Memoized /api/show result per model name (see getModelInfo). A model's capabilities and
   // trained context length don't change at runtime. Only successful lookups are cached;
   // transient failures are left uncached so they can be retried.
   private modelInfoCache: Map<string, NomadModelInfo> = new Map()
   // Definitive capabilities are stable for a loaded model. Cache unknown results briefly to
   // avoid adding repeated endpoint probes to chat startup while still allowing backend reloads.
-  private modelCapabilityCache: Map<
-    string,
-    { value: ModelCapabilities; expiresAt: number }
-  > = new Map()
+  private modelCapabilityCache: Map<string, { value: ModelCapabilities; expiresAt: number }> =
+    new Map()
 
   constructor() {}
 
@@ -331,7 +339,9 @@ export class OllamaService {
     // Deduplicate concurrent downloads of the same model
     const existing = this.activeDownloads.get(model)
     if (existing) {
-      logger.info(`[OllamaService] Download already in progress for "${model}", waiting on existing download.`)
+      logger.info(
+        `[OllamaService] Download already in progress for "${model}", waiting on existing download.`
+      )
       return existing
     }
 
@@ -456,9 +466,8 @@ export class OllamaService {
                   aggTotal += total
                 }
 
-                const percent = aggTotal > 0
-                  ? parseFloat(((aggCompleted / aggTotal) * 100).toFixed(2))
-                  : 0
+                const percent =
+                  aggTotal > 0 ? parseFloat(((aggCompleted / aggTotal) * 100).toFixed(2)) : 0
 
                 // Throttle broadcasts. Always call the progressCallback though — the worker
                 // uses it to update job state in Redis, which should reflect the latest view.
@@ -524,9 +533,7 @@ export class OllamaService {
       }
 
       const errorMessage = error instanceof Error ? error.message : String(error)
-      logger.error(
-        `[OllamaService] Failed to download model "${model}": ${errorMessage}`
-      )
+      logger.error(`[OllamaService] Failed to download model "${model}": ${errorMessage}`)
 
       // Check for version mismatch (Ollama 412 response)
       const isVersionMismatch = errorMessage.includes('newer version of Ollama')
@@ -536,7 +543,8 @@ export class OllamaService {
       // for hours instead of showing them the real reason, which is a bad model name.
       const isPlatformRestricted = /requires (macOS|linux|windows)/i.test(errorMessage)
       const isManifestMissing =
-        /manifest/i.test(errorMessage) && /file does not exist|not found|\b404\b/i.test(errorMessage)
+        /manifest/i.test(errorMessage) &&
+        /file does not exist|not found|\b404\b/i.test(errorMessage)
       const isPermanentPullError =
         (error as any)?.code === 'ERR_OLLAMA_PULL' &&
         /manifest|not found|does not exist|unauthorized|no such/i.test(errorMessage)
@@ -555,7 +563,11 @@ export class OllamaService {
       return {
         success: false,
         message: userMessage,
-        retryable: !isVersionMismatch && !isPlatformRestricted && !isManifestMissing && !isPermanentPullError,
+        retryable:
+          !isVersionMismatch &&
+          !isPlatformRestricted &&
+          !isManifestMissing &&
+          !isPermanentPullError,
       }
     }
   }
@@ -718,7 +730,9 @@ export class OllamaService {
     }
 
     const params = this._compatParams(chatRequest, false)
-    const response = await this.openai.chat.completions.create(params, { signal: chatRequest.signal })
+    const response = await this.openai.chat.completions.create(params, {
+      signal: chatRequest.signal,
+    })
     const choice = response.choices[0]
 
     // Ollama's OpenAI-compat endpoint (/v1) emits thinking as `reasoning`; its native
@@ -991,7 +1005,10 @@ export class OllamaService {
       logger.error(
         `[OllamaService] Failed to delete model "${modelName}": ${error instanceof Error ? error.message : error}`
       )
-      return { success: false, message: 'Failed to delete model. This may not be an Ollama backend.' }
+      return {
+        success: false,
+        message: 'Failed to delete model. This may not be an Ollama backend.',
+      }
     }
   }
 
@@ -1029,7 +1046,8 @@ export class OllamaService {
     const anyErr = err as any
     const data = anyErr?.response?.data
     if (data) parts.push(typeof data === 'string' ? data : JSON.stringify(data))
-    if (anyErr?.error) parts.push(typeof anyErr.error === 'string' ? anyErr.error : JSON.stringify(anyErr.error))
+    if (anyErr?.error)
+      parts.push(typeof anyErr.error === 'string' ? anyErr.error : JSON.stringify(anyErr.error))
     const haystack = parts.join(' ').toLowerCase()
     return (
       (haystack.includes('context length') && haystack.includes('exceed')) ||
@@ -1051,7 +1069,8 @@ export class OllamaService {
       throw new Error('AI service is not initialized.')
     }
 
-    const cap = (arr: string[], max: number) => arr.map((s) => (s.length > max ? s.slice(0, max) : s))
+    const cap = (arr: string[], max: number) =>
+      arr.map((s) => (s.length > max ? s.slice(0, max) : s))
 
     // Generous pre-cap (#881): fine for the native path (num_ctx=8192) but can still exceed a
     // 2048-context fallback on dense content. The context-length retry below is the hard backstop.
@@ -1066,7 +1085,10 @@ export class OllamaService {
       // Retry once, truncated hard enough to fit a 2048-token context at any density, so the
       // chunk is embedded (truncated) instead of dropped and the job doesn't storm.
       const hardCapped = cap(input, OllamaService.EMBED_CONTEXT_SAFE_CHARS)
-      const reduced = hardCapped.reduce((n, s, i) => (s.length < safeInput[i].length ? n + 1 : n), 0)
+      const reduced = hardCapped.reduce(
+        (n, s, i) => (s.length < safeInput[i].length ? n + 1 : n),
+        0
+      )
       logger.warn(
         '[OllamaService] embed: context-length overflow; retrying %d/%d inputs hard-capped at %d chars',
         reduced,
@@ -1097,7 +1119,10 @@ export class OllamaService {
    * exactly when it matters most. The probe memoizes for the process lifetime, so this costs
    * one request overall, not one per batch.
    */
-  private async _embedWithFallback(model: string, input: string[]): Promise<{ embeddings: number[][] }> {
+  private async _embedWithFallback(
+    model: string,
+    input: string[]
+  ): Promise<{ embeddings: number[][] }> {
     if (await this._isNativeBackend()) {
       try {
         // Pass num_ctx explicitly so we don't depend on the embedding model's modelfile defaults.
@@ -1172,9 +1197,7 @@ export class OllamaService {
       const models: Array<{ name?: string; size_vram?: number }> = response.data?.models ?? []
       // Match any loaded model whose name signals it's an embedding model.
       // nomic-embed-text, mxbai-embed-large, snowflake-arctic-embed, etc. all follow this convention.
-      return models.some(
-        (m) => m.name?.toLowerCase().includes('embed') && (m.size_vram ?? 0) > 0
-      )
+      return models.some((m) => m.name?.toLowerCase().includes('embed') && (m.size_vram ?? 0) > 0)
     } catch (err: any) {
       // /api/ps unreachable (Ollama down, non-native backend, etc.) — fail closed: assume CPU,
       // which means we'll pace. Better to over-pace than risk box-killing CPU saturation.

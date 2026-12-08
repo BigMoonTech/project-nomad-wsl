@@ -49,7 +49,9 @@ export default class KiwixMigrationProvider {
           return
         }
 
-        logger.info('[KiwixMigrationProvider] Kiwix on legacy config — running automatic migration to library mode.')
+        logger.info(
+          '[KiwixMigrationProvider] Kiwix on legacy config — running automatic migration to library mode.'
+        )
         await dockerService.migrateKiwixToLibraryMode()
         logger.info('[KiwixMigrationProvider] Startup migration complete.')
       } catch (err: any) {

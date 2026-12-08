@@ -6,7 +6,8 @@ export const NOMAD_OLLAMA_ENGINE = '0.40.16'
 export const FIRST_NOMAD_OLLAMA_RELEASE = '1.35.105'
 
 const versionPattern = /^v?\d+\.\d+\.\d+$/
-const officialPattern = /^(?:(?:docker\.io|registry-1\.docker\.io)\/)?ollama\/ollama:(v?\d+\.\d+\.\d+)$/
+const officialPattern =
+  /^(?:(?:docker\.io|registry-1\.docker\.io)\/)?ollama\/ollama:(v?\d+\.\d+\.\d+)$/
 
 export function isNomadOllamaImage(image: string): boolean {
   return image.startsWith(`${NOMAD_OLLAMA_REPOSITORY}:`)
@@ -26,16 +27,24 @@ export function nomadOllamaRelease(appVersion: string): string {
 }
 
 export function isNomadOllamaRelease(version: string): boolean {
-  return versionPattern.test(version) && version.replace(/^v/, '').startsWith('1.') &&
+  return (
+    versionPattern.test(version) &&
+    version.replace(/^v/, '').startsWith('1.') &&
     !isNewerVersion(FIRST_NOMAD_OLLAMA_RELEASE, version)
+  )
 }
 
 export function selectOllamaRuntimeImage(
-  image: string, arch: string, gpu: string, appVersion: string, targetVersion?: string
+  image: string,
+  arch: string,
+  gpu: string,
+  appVersion: string,
+  targetVersion?: string
 ): string {
   if (isNomadOllamaImage(image)) {
     if (!targetVersion) return image
-    if (!isNomadOllamaRelease(targetVersion)) throw new Error('Invalid NOMAD Ollama runtime version')
+    if (!isNomadOllamaRelease(targetVersion))
+      throw new Error('Invalid NOMAD Ollama runtime version')
     return `${NOMAD_OLLAMA_REPOSITORY}:${targetVersion}`
   }
   const eligible = canMigrateOllamaRuntime(image, arch, gpu)
@@ -52,5 +61,8 @@ export function selectOllamaRuntimeImage(
 
 export function ollamaRuntimeEnv(image: string, arch: string, env: string[]): string[] {
   if (!isNomadOllamaImage(image) || !['arm64', 'aarch64'].includes(arch)) return env
-  return [...env.filter((value) => !value.startsWith('MLX_USE_CUDA_GRAPHS=')), 'MLX_USE_CUDA_GRAPHS=0']
+  return [
+    ...env.filter((value) => !value.startsWith('MLX_USE_CUDA_GRAPHS=')),
+    'MLX_USE_CUDA_GRAPHS=0',
+  ]
 }

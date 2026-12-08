@@ -64,9 +64,12 @@ test('base assets retain styles, sprites, and font paths containing spaces', asy
 })
 
 test('excessive gzip expansion rejects instead of extracting the entire payload', async () => {
-  await withArchive([member('tozip/expansion', Buffer.alloc(16 * 1024 * 1024))], async (file, cwd) => {
-    await assert.rejects(extract({ file, cwd, strip: 1 }), /decompression ratio/i)
-  })
+  await withArchive(
+    [member('tozip/expansion', Buffer.alloc(16 * 1024 * 1024))],
+    async (file, cwd) => {
+      await assert.rejects(extract({ file, cwd, strip: 1 }), /decompression ratio/i)
+    }
+  )
 })
 
 test('numeric PAX paths do not disrupt subsequent map assets', async () => {

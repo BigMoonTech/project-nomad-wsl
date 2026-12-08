@@ -13,7 +13,8 @@ export default class extends BaseSchema {
   private replaceImages(reverse: boolean) {
     this.defer(async (db) => {
       for (const [name, oldImage, newImage] of catalogImages) {
-        await db.from('services')
+        await db
+          .from('services')
           .where('service_name', name)
           .where('container_image', reverse ? newImage : oldImage)
           .where('is_custom', false)
@@ -24,6 +25,10 @@ export default class extends BaseSchema {
     })
   }
 
-  async up() { this.replaceImages(false) }
-  async down() { this.replaceImages(true) }
+  async up() {
+    this.replaceImages(false)
+  }
+  async down() {
+    this.replaceImages(true)
+  }
 }

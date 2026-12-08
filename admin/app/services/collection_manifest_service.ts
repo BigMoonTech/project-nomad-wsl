@@ -8,7 +8,12 @@ import InstalledResource from '#models/installed_resource'
 import WikipediaSelection from '#models/wikipedia_selection'
 import { QueueService } from './queue_service.js'
 import { RunDownloadJob } from '#jobs/run_download_job'
-import { zimCategoriesSpecSchema, mapsSpecSchema, wikipediaSpecSchema, creatorPacksSpecSchema } from '#validators/curated_collections'
+import {
+  zimCategoriesSpecSchema,
+  mapsSpecSchema,
+  wikipediaSpecSchema,
+  creatorPacksSpecSchema,
+} from '#validators/curated_collections'
 import { isGatedResource } from '../utils/hosted_content.js'
 import {
   ensureDirectoryExists,
@@ -29,10 +34,13 @@ import type {
 } from '../../types/collections.js'
 
 const SPEC_URLS: Record<ManifestType, string> = {
-  zim_categories: 'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/kiwix-categories.json',
+  zim_categories:
+    'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/kiwix-categories.json',
   maps: 'https://github.com/Crosstalk-Solutions/project-nomad/raw/refs/heads/main/collections/maps.json',
-  wikipedia: 'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/wikipedia.json',
-  creator_packs: 'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/creator-packs.json',
+  wikipedia:
+    'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/wikipedia.json',
+  creator_packs:
+    'https://raw.githubusercontent.com/Crosstalk-Solutions/project-nomad/refs/heads/main/collections/creator-packs.json',
 }
 
 const VALIDATORS: Record<ManifestType, any> = {
@@ -77,7 +85,10 @@ export class CollectionManifestService {
 
       return true
     } catch (error) {
-      logger.error(`[CollectionManifestService] Failed to fetch spec for ${type}:`, error?.message || error)
+      logger.error(
+        `[CollectionManifestService] Failed to fetch spec for ${type}:`,
+        error?.message || error
+      )
       return false
     }
   }
@@ -187,7 +198,10 @@ export class CollectionManifestService {
     } catch (error) {
       // Don't fail the whole categories endpoint if the queue is briefly
       // unreachable — just report no in-flight downloads.
-      logger.warn('[CollectionManifestService] Could not read download queue:', error?.message || error)
+      logger.warn(
+        '[CollectionManifestService] Could not read download queue:',
+        error?.message || error
+      )
     }
 
     // Also surface an in-flight curated-tier drug-dataset install. The drug
@@ -254,9 +268,7 @@ export class CollectionManifestService {
     for (const tier of reversedTiers) {
       const resolved = CollectionManifestService.resolveTierResources(tier, tiers)
       if (resolved.length === 0) continue
-      const allAccountedFor = resolved.every(
-        (r) => installedMap.has(r.id) || inFlightIds.has(r.id)
-      )
+      const allAccountedFor = resolved.every((r) => installedMap.has(r.id) || inFlightIds.has(r.id))
       if (allAccountedFor) {
         return tier.slug === installedTierSlug ? undefined : tier.slug
       }
@@ -368,7 +380,9 @@ export class CollectionManifestService {
     if (tier.includesTier) {
       const included = allTiers.find((t) => t.slug === tier.includesTier)
       if (included) {
-        resources.push(...CollectionManifestService._resolveTierResourcesInner(included, allTiers, visited))
+        resources.push(
+          ...CollectionManifestService._resolveTierResourcesInner(included, allTiers, visited)
+        )
       }
     }
 
@@ -418,7 +432,7 @@ export class CollectionManifestService {
     let zimCount = 0
     let mapCount = 0
 
-    console.log("RECONCILING FILESYSTEM MANIFESTS...")
+    console.log('RECONCILING FILESYSTEM MANIFESTS...')
 
     // Reconcile ZIM files
     try {
@@ -544,7 +558,9 @@ export class CollectionManifestService {
       logger.error('[CollectionManifestService] Error reconciling map files:', error)
     }
 
-    logger.info(`[CollectionManifestService] Reconciled ${zimCount} ZIM files, ${mapCount} map files`)
+    logger.info(
+      `[CollectionManifestService] Reconciled ${zimCount} ZIM files, ${mapCount} map files`
+    )
     return { zim: zimCount, map: mapCount }
   }
 }

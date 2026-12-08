@@ -27,7 +27,7 @@ const { default: CompressionMiddleware } =
 
 async function withMiddleware(
   respond: (req: IncomingMessage, res: ServerResponse) => void,
-  check: (url: string) => Promise<void>,
+  check: (url: string) => Promise<void>
 ) {
   const middleware = new CompressionMiddleware()
   const server = createServer((req, res) => {
@@ -63,7 +63,7 @@ test('normal compressed dashboard responses retain exact body bytes', async () =
       })
       assert.equal(response.headers['content-encoding'], 'gzip')
       assert.equal(zlib.gunzipSync(response.data).toString(), body)
-    },
+    }
   )
 })
 
@@ -79,7 +79,7 @@ test('DISABLE_COMPRESSION still bypasses the compression middleware', () => {
     console.log(await new Middleware().handle({}, async () => 'bypassed'))
   `,
     ],
-    { env: { ...process.env, DISABLE_COMPRESSION: 'true' }, timeout: 5000 },
+    { env: { ...process.env, DISABLE_COMPRESSION: 'true' }, timeout: 5000 }
   )
   assert.equal(output.toString().trim(), 'bypassed')
 })
@@ -126,13 +126,13 @@ for (const [encoding, factory] of [
             // also confirms native cleanup, without relying on process RSS or GC.
             assert.equal(stream.destroyed, true)
             if (!stream.closed) await once(stream, 'close')
-          },
+          }
         )
       } finally {
         stream?.destroy()
         Object.defineProperty(zlib, factory, descriptor)
       }
-    },
+    }
   )
 }
 
@@ -164,7 +164,7 @@ test(
           rest += Buffer.from(chunk.value).toString()
         }
         assert.equal(rest, 'data: done\n\n')
-      },
+      }
     )
-  },
+  }
 )

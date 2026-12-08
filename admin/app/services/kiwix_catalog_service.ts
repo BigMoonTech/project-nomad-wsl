@@ -216,11 +216,7 @@ export class KiwixCatalogService {
 
     const feed = parsed.feed
     const totalResults = Number(feed?.totalResults)
-    const rawEntries = feed?.entry
-      ? Array.isArray(feed.entry)
-        ? feed.entry
-        : [feed.entry]
-      : []
+    const rawEntries = feed?.entry ? (Array.isArray(feed.entry) ? feed.entry : [feed.entry]) : []
 
     const entries: CatalogZimEntry[] = []
     for (const raw of rawEntries) {

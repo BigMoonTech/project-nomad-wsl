@@ -28,7 +28,9 @@ export default class QdrantRestartPolicyProvider {
           .first()
 
         if (!qdrantService?.installed) {
-          logger.info('[QdrantRestartPolicyProvider] Qdrant not installed — skipping restart policy check.')
+          logger.info(
+            '[QdrantRestartPolicyProvider] Qdrant not installed — skipping restart policy check.'
+          )
           return
         }
 
@@ -37,7 +39,9 @@ export default class QdrantRestartPolicyProvider {
         const containerInfo = containers.find((c) => c.Names.includes(`/${SERVICE_NAMES.QDRANT}`))
 
         if (!containerInfo) {
-          logger.warn('[QdrantRestartPolicyProvider] Qdrant container not found — skipping restart policy check.')
+          logger.warn(
+            '[QdrantRestartPolicyProvider] Qdrant container not found — skipping restart policy check.'
+          )
           return
         }
 
@@ -46,15 +50,21 @@ export default class QdrantRestartPolicyProvider {
         const currentPolicy = inspected.HostConfig?.RestartPolicy?.Name
 
         if (currentPolicy === 'unless-stopped') {
-          logger.info('[QdrantRestartPolicyProvider] Qdrant already has unless-stopped restart policy — no update needed.')
+          logger.info(
+            '[QdrantRestartPolicyProvider] Qdrant already has unless-stopped restart policy — no update needed.'
+          )
           return
         }
 
-        logger.info(`[QdrantRestartPolicyProvider] Qdrant restart policy is "${currentPolicy ?? 'none'}" — updating to unless-stopped.`)
+        logger.info(
+          `[QdrantRestartPolicyProvider] Qdrant restart policy is "${currentPolicy ?? 'none'}" — updating to unless-stopped.`
+        )
         await container.update({ RestartPolicy: { Name: 'unless-stopped', MaximumRetryCount: 0 } })
         logger.info('[QdrantRestartPolicyProvider] Qdrant restart policy updated successfully.')
       } catch (err: any) {
-        logger.error(`[QdrantRestartPolicyProvider] Failed to update Qdrant restart policy: ${err.message}`)
+        logger.error(
+          `[QdrantRestartPolicyProvider] Failed to update Qdrant restart policy: ${err.message}`
+        )
         // Non-fatal: the container will still run, just without auto-restart on crash.
       }
     })

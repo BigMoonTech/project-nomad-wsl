@@ -40,17 +40,20 @@ const DOWNLOAD_HEADERS: Record<string, string> = {
  * Otherwise, mime types should be in the format "application/pdf", "image/png", etc.
  * @returns Path to the downloaded file
  */
-export async function doResumableDownload({
-  url,
-  filepath,
-  timeout = 30000,
-  signal,
-  onProgress,
-  onComplete,
-  forceNew = false,
-  allowedMimeTypes,
-  requestHeaders,
-}: DoResumableDownloadParams, client: AxiosInstance = axios): Promise<string> {
+export async function doResumableDownload(
+  {
+    url,
+    filepath,
+    timeout = 30000,
+    signal,
+    onProgress,
+    onComplete,
+    forceNew = false,
+    allowedMimeTypes,
+    requestHeaders,
+  }: DoResumableDownloadParams,
+  client: AxiosInstance = axios
+): Promise<string> {
   const dirname = path.dirname(filepath)
   await ensureDirectoryExists(dirname)
 
@@ -101,8 +104,7 @@ export async function doResumableDownload({
   // already in every binary-content allowlist we use (ZIM, PMTILES, base assets).
   // Without this default, the validator below throws `MIME type  is not allowed`
   // and breaks all downloads from kiwix's primary host (#848).
-  const contentType =
-    headResponse.headers['content-type']?.toString() || 'application/octet-stream'
+  const contentType = headResponse.headers['content-type']?.toString() || 'application/octet-stream'
   const totalBytes = parseInt(headResponse.headers['content-length']?.toString() || '0', 10)
   const supportsRangeRequests = headResponse.headers['accept-ranges'] === 'bytes'
 

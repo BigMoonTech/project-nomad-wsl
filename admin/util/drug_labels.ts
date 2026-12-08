@@ -198,10 +198,7 @@ export function mapDrugLabelRecord(record: OpenFdaLabelRecord): DrugLabelRow | n
  * Example: ("Tylenol Extra Strength", "acetaminophen") → "tylenol extra strength acetaminophen"
  * Example: ("Silicea", "SILICEA") → "silicea" (deduped)
  */
-export function normalizeDrugName(
-  brand: string | null,
-  generic: string | null
-): string | null {
+export function normalizeDrugName(brand: string | null, generic: string | null): string | null {
   const parts: string[] = []
   if (brand && brand.trim().length > 0) parts.push(brand.trim())
   if (generic && generic.trim().length > 0) parts.push(generic.trim())
@@ -270,9 +267,7 @@ export function parseDrugLabelManifest(json: unknown): DrugLabelManifest {
 
   const rawPartitions = label['partitions']
   if (!Array.isArray(rawPartitions) || rawPartitions.length === 0) {
-    throw new Error(
-      'Unexpected FDA manifest format: "partitions" is missing or empty'
-    )
+    throw new Error('Unexpected FDA manifest format: "partitions" is missing or empty')
   }
 
   const partitions: DrugLabelPartition[] = []
@@ -494,7 +489,10 @@ export function resolveIngestRecordsShown(
  * and return just that sentence; otherwise fall back to the first line,
  * hard-capped. Pure + unit-testable.
  */
-export function summarizeJobError(raw: string | null | undefined, maxLen = 300): string | undefined {
+export function summarizeJobError(
+  raw: string | null | undefined,
+  maxLen = 300
+): string | undefined {
   if (!raw) return undefined
   const msg = String(raw).trim()
   if (!msg) return undefined

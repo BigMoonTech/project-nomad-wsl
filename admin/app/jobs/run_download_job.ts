@@ -24,11 +24,7 @@ const MAP_STORAGE_PATH = '/storage/maps'
  * resource's own previous file, never another file, even if the
  * InstalledResource row is stale or malformed.
  */
-function isSafeOldContentPath(
-  oldFilePath: string,
-  resourceId: string,
-  filetype: string
-): boolean {
+function isSafeOldContentPath(oldFilePath: string, resourceId: string, filetype: string): boolean {
   const root =
     filetype === 'zim'
       ? join(process.cwd(), ZIM_STORAGE_PATH)
@@ -68,8 +64,16 @@ export class RunDownloadJob {
   }
 
   async handle(job: Job) {
-    const { url, filepath, timeout, allowedMimeTypes, forceNew, filetype, resourceMetadata, requestHeaders } =
-      job.data as RunDownloadJobParams
+    const {
+      url,
+      filepath,
+      timeout,
+      allowedMimeTypes,
+      forceNew,
+      filetype,
+      resourceMetadata,
+      requestHeaders,
+    } = job.data as RunDownloadJobParams
 
     // Register abort controller for this job
     const abortController = new AbortController()
@@ -127,7 +131,10 @@ export class RunDownloadJob {
             // and the Redis write completing — this is expected and safe to ignore.
             if (err?.code !== -1) throw err
           })
-          lastKnownProgress = { downloadedBytes: progress.downloadedBytes, totalBytes: progress.totalBytes }
+          lastKnownProgress = {
+            downloadedBytes: progress.downloadedBytes,
+            totalBytes: progress.totalBytes,
+          }
         },
         async onComplete(url) {
           // The previous file recorded for this resource (if any). Hoisted out of
@@ -151,7 +158,10 @@ export class RunDownloadJob {
               oldFilePath = oldEntry?.file_path ?? null
 
               const installed = await InstalledResource.updateOrCreate(
-                { resource_id: resourceMetadata.resource_id, resource_type: filetype as 'zim' | 'map' },
+                {
+                  resource_id: resourceMetadata.resource_id,
+                  resource_type: filetype as 'zim' | 'map',
+                },
                 {
                   version: resourceMetadata.version,
                   collection_ref: resourceMetadata.collection_ref,
@@ -170,9 +180,8 @@ export class RunDownloadJob {
               // never touch the counter.
               if (resourceMetadata.auto === true) {
                 try {
-                  const { recordResourceUpdateSuccess } = await import(
-                    '../utils/content_auto_update_backoff.js'
-                  )
+                  const { recordResourceUpdateSuccess } =
+                    await import('../utils/content_auto_update_backoff.js')
                   await recordResourceUpdateSuccess(installed)
                 } catch (error) {
                   console.error(
@@ -281,7 +290,10 @@ export class RunDownloadJob {
                         filePath: filepath,
                       })
                     } catch (error) {
-                      console.error(`[RunDownloadJob] Error dispatching EmbedFileJob for URL ${url}:`, error)
+                      console.error(
+                        `[RunDownloadJob] Error dispatching EmbedFileJob for URL ${url}:`,
+                        error
+                      )
                     }
                   }
                 }
@@ -296,14 +308,16 @@ export class RunDownloadJob {
               error
             )
           }
-          job.updateProgress({
-            percent: 100,
-            downloadedBytes: lastKnownProgress.downloadedBytes,
-            totalBytes: lastKnownProgress.totalBytes,
-            lastProgressTime: Date.now(),
-          } as DownloadProgressData).catch((err) => {
-            if (err?.code !== -1) throw err
-          })
+          job
+            .updateProgress({
+              percent: 100,
+              downloadedBytes: lastKnownProgress.downloadedBytes,
+              totalBytes: lastKnownProgress.totalBytes,
+              lastProgressTime: Date.now(),
+            } as DownloadProgressData)
+            .catch((err) => {
+              if (err?.code !== -1) throw err
+            })
         },
       })
 

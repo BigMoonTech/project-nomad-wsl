@@ -37,7 +37,7 @@ async function boundedRequest(url: string, proxy = false) {
       } catch (error) { parentPort.postMessage({ code: error.code }) }
     })
   `,
-    { eval: true, workerData: { axiosPath: require.resolve('axios'), url, proxy } },
+    { eval: true, workerData: { axiosPath: require.resolve('axios'), url, proxy } }
   )
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -68,9 +68,9 @@ test(
     }
     assert.equal(
       (await boundedRequest('data:text/plain;charset=utf-8;base64,bm9tYWQvZml4dHVyZQ==')).data,
-      'nomad/fixture',
+      'nomad/fixture'
     )
-  },
+  }
 )
 
 test('proxy hostname normalization cannot block the worker', { timeout: 10000 }, async () => {
@@ -80,7 +80,7 @@ test('proxy hostname normalization cannot block the worker', { timeout: 10000 },
 async function withServer(
   handler: RequestListener,
   run: (url: string) => Promise<void>,
-  host = '127.0.0.1',
+  host = '127.0.0.1'
 ) {
   const server = createServer(handler)
   await new Promise<void>((resolve) => server.listen(0, host, resolve))
@@ -148,12 +148,12 @@ test('real same-origin redirects preserve credentials and resume downloads byte-
               completed = source
             },
           },
-          axios.create({ proxy: false }),
+          axios.create({ proxy: false })
         )
         assert.deepEqual(await readFile(filepath), bytes)
         assert.equal(completed, url + '/redirect')
         assert.deepEqual(calls, ['HEAD /redirect', 'HEAD /file', 'GET /redirect', 'GET /file'])
-      }),
+      })
   )
 })
 
@@ -183,12 +183,12 @@ test('cross-host redirects strip credentials while allowing ordinary downloads',
                 filepath,
                 requestHeaders: { Authorization: 'Bearer fixture', Cookie: 'test=private' },
               },
-              axios.create({ proxy: false }),
+              axios.create({ proxy: false })
             )
             assert.deepEqual(await readFile(filepath), bytes)
-          }),
+          })
       ),
-    '127.0.0.2',
+    '127.0.0.2'
   )
   assert.equal(received, 2)
 })
@@ -204,9 +204,12 @@ test('a mirror ignoring Range restarts cleanly instead of appending duplicate by
     async (url) =>
       withDownload(async (filepath) => {
         await writeFile(filepath + '.tmp', bytes.subarray(0, 7))
-        await doResumableDownload({ ...downloadOptions, url, filepath }, axios.create({ proxy: false }))
+        await doResumableDownload(
+          { ...downloadOptions, url, filepath },
+          axios.create({ proxy: false })
+        )
         assert.deepEqual(await readFile(filepath), bytes)
-      }),
+      })
   )
   assert.deepEqual(ranges, ['bytes=7-', undefined])
 })
@@ -220,11 +223,14 @@ test('gated-content failures retain their existing error contract', async () => 
     async (url) =>
       withDownload(async (filepath) => {
         await assert.rejects(
-          doResumableDownload({ ...downloadOptions, url, filepath }, axios.create({ proxy: false })),
-          GatedContentAuthError,
+          doResumableDownload(
+            { ...downloadOptions, url, filepath },
+            axios.create({ proxy: false })
+          ),
+          GatedContentAuthError
         )
         await assert.rejects(stat(filepath), { code: 'ENOENT' })
-      }),
+      })
   )
 })
 
@@ -243,7 +249,7 @@ test(
           const controller = new AbortController()
           const download = doResumableDownload(
             { ...downloadOptions, url, filepath, signal: controller.signal },
-            axios.create({ proxy: false }),
+            axios.create({ proxy: false })
           )
           const rejected = assert.rejects(download, /abort|cancel/i)
           try {
@@ -257,9 +263,9 @@ test(
           }
           await rejected
           await assert.rejects(stat(filepath), { code: 'ENOENT' })
-        }),
+        })
     )
-  },
+  }
 )
 
 test('fragmented model-pull NDJSON streams retain AbortSignal cancellation semantics', async () => {
@@ -279,7 +285,7 @@ test('fragmented model-pull NDJSON streams retain AbortSignal cancellation seman
           signal: controller.signal,
           timeout: 0,
           proxy: false,
-        },
+        }
       )
       let line = ''
       await assert.rejects(
@@ -289,10 +295,10 @@ test('fragmented model-pull NDJSON streams retain AbortSignal cancellation seman
             if (line.includes('\n')) controller.abort()
           }
         },
-        (error: unknown) => axios.isCancel(error),
+        (error: unknown) => axios.isCancel(error)
       )
       assert.equal(JSON.parse(line).status, 'downloading')
-    },
+    }
   )
 })
 

@@ -48,7 +48,7 @@ async function getDownloadUrl(pointer: { oid: string; size: number }, signal?: A
     `https://github.com/${repo}.git/info/lfs/objects/batch`,
     { operation: 'download', transfers: ['basic'], objects: [pointer] },
     {
-      headers: { Accept: lfsMediaType, 'Content-Type': lfsMediaType },
+      headers: { 'Accept': lfsMediaType, 'Content-Type': lfsMediaType },
       timeout: 15000,
       maxRedirects: 0,
       maxContentLength: 65536,

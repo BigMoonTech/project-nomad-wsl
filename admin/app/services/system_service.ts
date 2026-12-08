@@ -244,12 +244,17 @@ export class SystemService {
         }
 
         const actualImage = (ollamaContainer.Image || '').toLowerCase()
-        if (actualImage.includes('ollama/ollama') || actualImage.startsWith('ollama:') || isNomadOllamaImage(actualImage)) {
+        if (
+          actualImage.includes('ollama/ollama') ||
+          actualImage.startsWith('ollama:') ||
+          isNomadOllamaImage(actualImage)
+        ) {
           return null
         }
       }
 
-      const ollamaUrl = remoteOllamaUrl || (await this.dockerService.getServiceURL(SERVICE_NAMES.OLLAMA))
+      const ollamaUrl =
+        remoteOllamaUrl || (await this.dockerService.getServiceURL(SERVICE_NAMES.OLLAMA))
       if (!ollamaUrl) {
         return null
       }
@@ -534,7 +539,9 @@ export class SystemService {
         //   2. Marker file at /app/storage/.nomad-gpu-type (written by install_nomad.sh)
         // The marker file matters because the System page should reflect AMD presence
         // even before AI Assistant has been installed for the first time.
-        let savedGpuType: string | null | undefined = await KVStore.getValue('gpu.type') as string | undefined
+        let savedGpuType: string | null | undefined = (await KVStore.getValue('gpu.type')) as
+          | string
+          | undefined
         if (!savedGpuType) {
           try {
             savedGpuType = (await readFile('/app/storage/.nomad-gpu-type', 'utf8')).trim()

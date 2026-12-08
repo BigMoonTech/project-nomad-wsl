@@ -54,7 +54,9 @@ export class SystemUpdateService {
       }
 
       await writeFile(SystemUpdateService.REQUEST_FILE, JSON.stringify(requestData, null, 2))
-      logger.info(`[SystemUpdateService]: System update requested (target tag: ${requestData.target_tag}) - sidecar will process shortly`)
+      logger.info(
+        `[SystemUpdateService]: System update requested (target tag: ${requestData.target_tag}) - sidecar will process shortly`
+      )
 
       return {
         success: true,

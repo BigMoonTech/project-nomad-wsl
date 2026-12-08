@@ -29,9 +29,15 @@ import { KIWIX_LIBRARY_CMD } from '../../constants/kiwix.js'
 import { DEFAULT_OLLAMA_CONTEXT_LENGTH } from '../../constants/ollama.js'
 import { ContainerRegistryService } from './container_registry_service.js'
 import {
-  canMigrateOllamaRuntime, isNomadOllamaImage, isNomadOllamaRelease,
-  NOMAD_OLLAMA_REPOSITORY, NOMAD_OLLAMA_SOURCE, NOMAD_OLLAMA_ENGINE,
-  nomadOllamaRelease, ollamaRuntimeEnv, selectOllamaRuntimeImage,
+  canMigrateOllamaRuntime,
+  isNomadOllamaImage,
+  isNomadOllamaRelease,
+  NOMAD_OLLAMA_REPOSITORY,
+  NOMAD_OLLAMA_SOURCE,
+  NOMAD_OLLAMA_ENGINE,
+  nomadOllamaRelease,
+  ollamaRuntimeEnv,
+  selectOllamaRuntimeImage,
 } from '../utils/ollama_runtime.js'
 
 // Written by install_nomad.sh with the host AMD GPU's gfx target.
@@ -56,7 +62,10 @@ export class DockerService {
   // storage volume relocates every child app too (#938). null = not yet resolved.
   private _hostStorageRoot: string | null = null
 
-  private _servicesStatusCache: { data: { service_name: string; status: string }[]; expiresAt: number } | null = null
+  private _servicesStatusCache: {
+    data: { service_name: string; status: string }[]
+    expiresAt: number
+  } | null = null
   private _servicesStatusInflight: Promise<{ service_name: string; status: string }[]> | null = null
 
   constructor() {
@@ -96,28 +105,42 @@ export class DockerService {
   async getAvailableServiceUpdates(service: Service, hostArch: string) {
     const registry = new ContainerRegistryService()
     if (
-      service.service_name === SERVICE_NAMES.OLLAMA && !service.is_custom && !service.is_user_modified &&
+      service.service_name === SERVICE_NAMES.OLLAMA &&
+      !service.is_custom &&
+      !service.is_user_modified &&
       canMigrateOllamaRuntime(service.container_image, hostArch, 'nvidia') &&
       (await this._detectGPUType()).type === 'nvidia'
     ) {
       const { SystemService } = await import('./system_service.js')
       const image = `${NOMAD_OLLAMA_REPOSITORY}:${nomadOllamaRelease(SystemService.getAppVersion())}`
-      const updates = await registry.getAvailableUpdates(image, hostArch, NOMAD_OLLAMA_SOURCE, '1.0.0')
-      return updates.filter((update) => isNomadOllamaRelease(update.tag)).map((update) => ({
-        ...update,
-        description: `ARM64 NVIDIA runtime with MLX support (Ollama ${NOMAD_OLLAMA_ENGINE})`,
-      }))
+      const updates = await registry.getAvailableUpdates(
+        image,
+        hostArch,
+        NOMAD_OLLAMA_SOURCE,
+        '1.0.0'
+      )
+      return updates
+        .filter((update) => isNomadOllamaRelease(update.tag))
+        .map((update) => ({
+          ...update,
+          description: `ARM64 NVIDIA runtime with MLX support (Ollama ${NOMAD_OLLAMA_ENGINE})`,
+        }))
     }
     return registry.getAvailableUpdates(service.container_image, hostArch, service.source_repo)
   }
 
   private async _selectOllamaRuntime(service: Service, gpu: string, targetVersion?: string) {
-    const arch = await this.docker.info().then((info) => info.Architecture || '').catch(() => '')
+    const arch = await this.docker
+      .info()
+      .then((info) => info.Architecture || '')
+      .catch(() => '')
     const { SystemService } = await import('./system_service.js')
     const image = selectOllamaRuntimeImage(
-      service.container_image, arch,
+      service.container_image,
+      arch,
       service.is_custom || service.is_user_modified ? 'none' : gpu,
-      SystemService.getAppVersion(), targetVersion
+      SystemService.getAppVersion(),
+      targetVersion
     )
     return { image, arch }
   }
@@ -127,14 +150,20 @@ export class DockerService {
     const inspect = await container.inspect().catch(() => null)
     if (!inspect) return false
     const hostPort = inspect.HostConfig.PortBindings?.['11434/tcp']?.[0]?.HostPort || '11434'
-    const url = process.env.NODE_ENV === 'production'
-      ? `http://${SERVICE_NAMES.OLLAMA}:11434`
-      : `http://127.0.0.1:${hostPort}`
+    const url =
+      process.env.NODE_ENV === 'production'
+        ? `http://${SERVICE_NAMES.OLLAMA}:11434`
+        : `http://127.0.0.1:${hostPort}`
     for (let attempt = 0; attempt < 20; attempt++) {
       try {
-        const response = await fetch(new URL('/api/tags', url), { signal: AbortSignal.timeout(2000) })
-        if (response.ok && Array.isArray((await response.json() as { models?: unknown }).models)) return true
-      } catch { /* The new server may still be starting. */ }
+        const response = await fetch(new URL('/api/tags', url), {
+          signal: AbortSignal.timeout(2000),
+        })
+        if (response.ok && Array.isArray(((await response.json()) as { models?: unknown }).models))
+          return true
+      } catch {
+        /* The new server may still be starting. */
+      }
       await new Promise((resolve) => setTimeout(resolve, 1000))
     }
     return false
@@ -176,7 +205,9 @@ export class DockerService {
         if (serviceName === SERVICE_NAMES.KIWIX) {
           const isLegacy = await this.isKiwixOnLegacyConfig()
           if (isLegacy) {
-            logger.info('[DockerService] Kiwix on legacy glob config — running migration instead of restart.')
+            logger.info(
+              '[DockerService] Kiwix on legacy glob config — running migration instead of restart.'
+            )
             await this.migrateKiwixToLibraryMode()
             this.invalidateServicesStatusCache()
             return { success: true, message: 'Kiwix migrated to library mode successfully.' }
@@ -234,14 +265,16 @@ export class DockerService {
     }
     if (this._servicesStatusInflight) return this._servicesStatusInflight
 
-    this._servicesStatusInflight = this._fetchServicesStatus().then((data) => {
-      this._servicesStatusCache = { data, expiresAt: Date.now() + 5000 }
-      this._servicesStatusInflight = null
-      return data
-    }).catch((err) => {
-      this._servicesStatusInflight = null
-      throw err
-    })
+    this._servicesStatusInflight = this._fetchServicesStatus()
+      .then((data) => {
+        this._servicesStatusCache = { data, expiresAt: Date.now() + 5000 }
+        this._servicesStatusInflight = null
+        return data
+      })
+      .catch((err) => {
+        this._servicesStatusInflight = null
+        throw err
+      })
     return this._servicesStatusInflight
   }
 
@@ -452,7 +485,9 @@ export class DockerService {
               const inspect = await dockerContainer.inspect()
               await this._adoptContainerHsaOverride(inspect.Config?.Env)
             } catch (error: any) {
-              logger.warn(`[DockerService] Could not preserve the Ollama HSA override: ${error.message}`)
+              logger.warn(
+                `[DockerService] Could not preserve the Ollama HSA override: ${error.message}`
+              )
             }
           }
 
@@ -480,8 +515,15 @@ export class DockerService {
           )
         }
       } catch (error: any) {
-        logger.warn({ err: error }, `[DockerService] Error during container cleanup for ${serviceName}`)
-        this._broadcast(serviceName, 'cleanup-warning', 'Warning during container cleanup. Check server logs for details.')
+        logger.warn(
+          { err: error },
+          `[DockerService] Error during container cleanup for ${serviceName}`
+        )
+        this._broadcast(
+          serviceName,
+          'cleanup-warning',
+          'Warning during container cleanup. Check server logs for details.'
+        )
       }
 
       // Step 3: Clear volumes/data if needed
@@ -510,7 +552,10 @@ export class DockerService {
           this._broadcast(serviceName, 'no-volumes', `No volumes found to clear`)
         }
       } catch (error: any) {
-        logger.warn({ err: error }, `[DockerService] Error during volume cleanup for ${serviceName}`)
+        logger.warn(
+          { err: error },
+          `[DockerService] Error during volume cleanup for ${serviceName}`
+        )
         this._broadcast(
           serviceName,
           'volume-cleanup-warning',
@@ -560,7 +605,9 @@ export class DockerService {
     // dockerode surfaces port conflicts as e.g.
     //   "...Bind for 0.0.0.0:11434 failed: port is already allocated"
     //   "...listen tcp 0.0.0.0:8090: bind: address already in use"
-    const portMatch = raw.match(/(?:Bind for [^:]+:(\d+) failed: port is already allocated|:(\d+): bind: address already in use)/i)
+    const portMatch = raw.match(
+      /(?:Bind for [^:]+:(\d+) failed: port is already allocated|:(\d+): bind: address already in use)/i
+    )
     if (portMatch) {
       const port = portMatch[1] || portMatch[2]
       const portText = port ? `port ${port}` : 'a required port'
@@ -661,9 +708,7 @@ export class DockerService {
       if (firstColon < 0) return b
       const hostSrc = b.slice(0, firstColon)
       const rest = b.slice(firstColon) // includes leading ':'
-      const seededRoot = seededRoots.find(
-        (r) => hostSrc === r || hostSrc.startsWith(r + '/')
-      )
+      const seededRoot = seededRoots.find((r) => hostSrc === r || hostSrc.startsWith(r + '/'))
       if (seededRoot) {
         return `${root}${hostSrc.slice(seededRoot.length)}${rest}`
       }
@@ -677,7 +722,7 @@ export class DockerService {
    * This method will also transmit server-sent events to the client to notify of progress.
    * @param serviceName
    * @returns
-    */
+   */
   async _createContainer(
     service: Service & { dependencies?: Service[] },
     containerConfig: any
@@ -726,7 +771,9 @@ export class DockerService {
       }
 
       // Ollama selects its GPU/runtime variant below before pulling the image.
-      const imageExists = service.service_name === SERVICE_NAMES.OLLAMA || await this._checkImageExists(service.container_image)
+      const imageExists =
+        service.service_name === SERVICE_NAMES.OLLAMA ||
+        (await this._checkImageExists(service.container_image))
       if (imageExists && service.service_name !== SERVICE_NAMES.OLLAMA) {
         this._broadcast(
           service.service_name,
@@ -848,7 +895,9 @@ export class DockerService {
               'gpu-config',
               `AMD GPU detected but acceleration is disabled via ai.amdGpuAcceleration. Using CPU-only configuration.`
             )
-            logger.info('[DockerService] AMD GPU acceleration disabled by KV opt-out; using CPU-only configuration.')
+            logger.info(
+              '[DockerService] AMD GPU acceleration disabled by KV opt-out; using CPU-only configuration.'
+            )
           }
         } else if (gpuResult.nvidiaUnavailable) {
           this._broadcast(
@@ -936,16 +985,23 @@ export class DockerService {
         }),
       })
 
-      if (service.service_name === SERVICE_NAMES.OLLAMA && !(await this._checkImageExists(finalImage))) {
+      if (
+        service.service_name === SERVICE_NAMES.OLLAMA &&
+        !(await this._checkImageExists(finalImage))
+      ) {
         this._broadcast(service.service_name, 'pulling', `Pulling Docker image ${finalImage}...`)
         await this.pullImage(finalImage)
       }
       let container = await this.docker.createContainer(
-        buildCreateOptions(finalImage, gpuHostConfig, ollamaRuntimeEnv(finalImage, runtimeArch, [
-          ...(containerConfig?.Env ?? []),
-          ...ollamaEnv,
-          ...appEnv,
-        ]))
+        buildCreateOptions(
+          finalImage,
+          gpuHostConfig,
+          ollamaRuntimeEnv(finalImage, runtimeArch, [
+            ...(containerConfig?.Env ?? []),
+            ...ollamaEnv,
+            ...appEnv,
+          ])
+        )
       )
 
       this._broadcast(
@@ -987,7 +1043,9 @@ export class DockerService {
         // The created container carries the rejected device config, so it cannot be
         // started as-is and has to go before the name can be reused.
         await container.remove({ force: true }).catch((removeError: any) => {
-          logger.warn(`[DockerService] Could not remove the failed container: ${removeError?.message}`)
+          logger.warn(
+            `[DockerService] Could not remove the failed container: ${removeError?.message}`
+          )
         })
 
         const { Devices, ...cpuHostConfig } = gpuHostConfig as any
@@ -1023,7 +1081,8 @@ export class DockerService {
       service.installed = true
       service.installation_status = 'idle'
       if (isNomadOllamaImage(finalImage)) {
-        if (!(await this._waitForOllamaApi(container))) throw new Error('Ollama API did not become ready')
+        if (!(await this._waitForOllamaApi(container)))
+          throw new Error('Ollama API did not become ready')
         service.container_image = finalImage
         service.source_repo = NOMAD_OLLAMA_SOURCE
       }
@@ -1035,11 +1094,15 @@ export class DockerService {
 
       // If Ollama was just installed, trigger Nomad docs discovery and embedding
       if (service.service_name === SERVICE_NAMES.OLLAMA) {
-        logger.info('[DockerService] Ollama installation complete. Default behavior is to not enable chat suggestions.')
+        logger.info(
+          '[DockerService] Ollama installation complete. Default behavior is to not enable chat suggestions.'
+        )
         await KVStore.setValue('chat.suggestionsEnabled', false)
 
-        logger.info('[DockerService] Ollama installation complete. Triggering Nomad docs discovery...')
-        
+        logger.info(
+          '[DockerService] Ollama installation complete. Triggering Nomad docs discovery...'
+        )
+
         // Need to use dynamic imports here to avoid circular dependency
         const ollamaService = new (await import('./ollama_service.js')).OllamaService()
         const ragService = new (await import('./rag_service.js')).RagService(this, ollamaService)
@@ -1092,7 +1155,10 @@ export class DockerService {
 
       return { success: true, message: `Service ${serviceName} container removed successfully` }
     } catch (error: any) {
-      logger.error({ err: error }, `[DockerService] Error removing service container ${serviceName}`)
+      logger.error(
+        { err: error },
+        `[DockerService] Error removing service container ${serviceName}`
+      )
       return {
         success: false,
         message: `Failed to remove service ${serviceName} container. Check server logs for details.`,
@@ -1453,7 +1519,11 @@ export class DockerService {
       this._broadcast(SERVICE_NAMES.KIWIX, 'migrating', 'Migrating kiwix to library mode...')
       const kiwixLibraryService = new KiwixLibraryService()
       await kiwixLibraryService.rebuildFromDisk()
-      this._broadcast(SERVICE_NAMES.KIWIX, 'migrating', 'Built kiwix library XML from existing ZIM files.')
+      this._broadcast(
+        SERVICE_NAMES.KIWIX,
+        'migrating',
+        'Built kiwix library XML from existing ZIM files.'
+      )
 
       // Step 2: Stop and remove old container (leave ZIM volumes intact)
       const containers = await this.docker.listContainers({ all: true })
@@ -1461,13 +1531,17 @@ export class DockerService {
       if (containerInfo) {
         const oldContainer = this.docker.getContainer(containerInfo.Id)
         if (containerInfo.State === 'running') {
-          await oldContainer.stop({ t: 10 }).catch((e: any) =>
-            logger.warn(`[DockerService] Kiwix stop warning during migration: ${e.message}`)
-          )
+          await oldContainer
+            .stop({ t: 10 })
+            .catch((e: any) =>
+              logger.warn(`[DockerService] Kiwix stop warning during migration: ${e.message}`)
+            )
         }
-        await oldContainer.remove({ force: true }).catch((e: any) =>
-          logger.warn(`[DockerService] Kiwix remove warning during migration: ${e.message}`)
-        )
+        await oldContainer
+          .remove({ force: true })
+          .catch((e: any) =>
+            logger.warn(`[DockerService] Kiwix remove warning during migration: ${e.message}`)
+          )
       }
 
       // Step 3: Read the service record and authoritatively set the correct command.
@@ -1488,7 +1562,11 @@ export class DockerService {
 
       // Step 4: Recreate container directly (skipping _createContainer to avoid re-downloading
       // the bootstrap ZIM — ZIM files already exist on disk)
-      this._broadcast(SERVICE_NAMES.KIWIX, 'migrating', 'Recreating kiwix container with library mode config...')
+      this._broadcast(
+        SERVICE_NAMES.KIWIX,
+        'migrating',
+        'Recreating kiwix container with library mode config...'
+      )
       const newContainer = await this.docker.createContainer({
         Image: service.container_image,
         name: service.service_name,
@@ -1511,7 +1589,11 @@ export class DockerService {
       await service.save()
       this.activeInstallations.delete(SERVICE_NAMES.KIWIX)
 
-      this._broadcast(SERVICE_NAMES.KIWIX, 'migrated', 'Kiwix successfully migrated to library mode.')
+      this._broadcast(
+        SERVICE_NAMES.KIWIX,
+        'migrated',
+        'Kiwix successfully migrated to library mode.'
+      )
       logger.info('[DockerService] Kiwix migration to library mode complete.')
     } catch (error: any) {
       logger.error(`[DockerService] Kiwix migration failed: ${error.message}`)
@@ -1525,10 +1607,13 @@ export class DockerService {
   private async _canUseNvidiaGpu(): Promise<boolean> {
     // Docker defaults the hostname to the container ID. The compose name
     // also works when the operator overrides the hostname.
-    const admin = await this.docker.getContainer(os.hostname()).inspect().catch((error) => {
-      if (error.statusCode !== 404) throw error
-      return this.docker.getContainer(DockerService.ADMIN_CONTAINER_NAME).inspect()
-    })
+    const admin = await this.docker
+      .getContainer(os.hostname())
+      .inspect()
+      .catch((error) => {
+        if (error.statusCode !== 404) throw error
+        return this.docker.getContainer(DockerService.ADMIN_CONTAINER_NAME).inspect()
+      })
     const probe = await this.docker.createContainer({
       Image: admin.Image,
       Entrypoint: ['/bin/sh', '-c'],
@@ -1553,7 +1638,10 @@ export class DockerService {
    *   AMD has no Docker runtime registration to query.
    * Fallback: lspci for host-based installs.
    */
-  private async _detectGPUType(): Promise<{ type: 'nvidia' | 'amd' | 'none'; nvidiaUnavailable?: boolean }> {
+  private async _detectGPUType(): Promise<{
+    type: 'nvidia' | 'amd' | 'none'
+    nvidiaUnavailable?: boolean
+  }> {
     try {
       // Primary: Check Docker daemon for nvidia runtime (works from inside containers)
       try {
@@ -1574,7 +1662,9 @@ export class DockerService {
         const marker = (await readFile('/app/storage/.nomad-gpu-type', 'utf8')).trim()
         if (marker === 'nvidia') {
           // The marker records hardware even when the current driver or runtime cannot use it.
-          logger.warn('[DockerService] NVIDIA GPU recorded in marker file but Docker GPU access could not be verified')
+          logger.warn(
+            '[DockerService] NVIDIA GPU recorded in marker file but Docker GPU access could not be verified'
+          )
           return { type: 'none', nvidiaUnavailable: true }
         }
         if (marker === 'amd') {
@@ -1596,7 +1686,9 @@ export class DockerService {
         )
         if (nvidiaCheck.trim()) {
           // GPU hardware found but no nvidia runtime — toolkit not installed
-          logger.warn('[DockerService] NVIDIA GPU detected via lspci but Docker GPU access could not be verified')
+          logger.warn(
+            '[DockerService] NVIDIA GPU detected via lspci but Docker GPU access could not be verified'
+          )
           return { type: 'none', nvidiaUnavailable: true }
         }
       } catch (error: any) {
@@ -1624,7 +1716,9 @@ export class DockerService {
       try {
         const savedType = await KVStore.getValue('gpu.type')
         if (savedType === 'amd') {
-          logger.info(`[DockerService] No GPU detected live, but KV store has '${savedType}' from previous detection. Using saved value.`)
+          logger.info(
+            `[DockerService] No GPU detected live, but KV store has '${savedType}' from previous detection. Using saved value.`
+          )
           return { type: savedType }
         }
       } catch {
@@ -1710,14 +1804,18 @@ export class DockerService {
     if (quiet) return resolved.value
 
     if (resolved.invalidManual !== undefined) {
-      logger.warn(`[DockerService] Ignoring invalid ai.amdHsaOverride value: ${resolved.invalidManual}`)
+      logger.warn(
+        `[DockerService] Ignoring invalid ai.amdHsaOverride value: ${resolved.invalidManual}`
+      )
     }
     switch (resolved.source) {
       case 'kv-disabled':
         logger.info('[DockerService] HSA override disabled via ai.amdHsaOverride')
         break
       case 'kv':
-        logger.info(`[DockerService] HSA override forced to ${resolved.value} via ai.amdHsaOverride`)
+        logger.info(
+          `[DockerService] HSA override forced to ${resolved.value} via ai.amdHsaOverride`
+        )
         break
       case 'marker':
         logger.info(
@@ -1748,7 +1846,9 @@ export class DockerService {
    * passing it along in memory keeps it through a reinstall that fails after removal, and
    * shows it in the Set GFX Override modal.
    */
-  private async _adoptContainerHsaOverride(containerEnv: string[] | null | undefined): Promise<void> {
+  private async _adoptContainerHsaOverride(
+    containerEnv: string[] | null | undefined
+  ): Promise<void> {
     const resolved = pickAmdHsaOverride({
       manual: await KVStore.getValue('ai.amdHsaOverride'),
       markerGfx: await this._readAmdGfxMarker(),
@@ -1830,14 +1930,20 @@ export class DockerService {
         return { success: false, message: `Service ${serviceName} is not installed` }
       }
       if (this.activeInstallations.has(serviceName)) {
-        return { success: false, message: `Service ${serviceName} already has an operation in progress` }
+        return {
+          success: false,
+          message: `Service ${serviceName} already has an operation in progress`,
+        }
       }
       // DB-level guard mirrors the install path. Unlike the in-memory Set above, this survives a
       // page reload and is visible to other clients, so a second Update click (or one from another
       // tab) is rejected cleanly instead of racing two updateContainer runs into Docker 304/400
       // errors (stop/rename on a container the first run already moved).
       if (service.installation_status === 'installing') {
-        return { success: false, message: `Service ${serviceName} already has an update in progress` }
+        return {
+          success: false,
+          message: `Service ${serviceName} already has an update in progress`,
+        }
       }
 
       this.activeInstallations.add(serviceName)
@@ -1877,9 +1983,7 @@ export class DockerService {
             'update-gpu-config',
             `NVIDIA container runtime detected. Configuring updated container with GPU support...`
           )
-          updatedDeviceRequests = [
-            { Driver: 'nvidia', Count: -1, Capabilities: [['gpu']] },
-          ]
+          updatedDeviceRequests = [{ Driver: 'nvidia', Count: -1, Capabilities: [['gpu']] }]
         } else if (gpuResult.type === 'amd') {
           const amdEnabledRaw = await KVStore.getValue('ai.amdGpuAcceleration')
           const amdAccelerationEnabled = String(amdEnabledRaw) !== 'false'
@@ -1906,7 +2010,11 @@ export class DockerService {
             `NVIDIA hardware was detected, but the Docker GPU check failed. Using CPU. Verify GPU access in Docker Desktop on Windows or the NVIDIA Container Toolkit on native Linux, then reinstall AI Assistant.`
           )
         } else {
-          this._broadcast(serviceName, 'update-gpu-config', `No GPU detected. Using CPU-only configuration.`)
+          this._broadcast(
+            serviceName,
+            'update-gpu-config',
+            `No GPU detected. Using CPU-only configuration.`
+          )
         }
       }
 
@@ -2011,8 +2119,14 @@ export class DockerService {
           Binds: hostConfig.Binds || undefined,
           PortBindings: hostConfig.PortBindings || undefined,
           RestartPolicy: hostConfig.RestartPolicy || undefined,
-          DeviceRequests: serviceName === SERVICE_NAMES.OLLAMA ? updatedDeviceRequests : (hostConfig.DeviceRequests || undefined),
-          Devices: serviceName === SERVICE_NAMES.OLLAMA && updatedAmdDevices ? updatedAmdDevices : (hostConfig.Devices || undefined),
+          DeviceRequests:
+            serviceName === SERVICE_NAMES.OLLAMA
+              ? updatedDeviceRequests
+              : hostConfig.DeviceRequests || undefined,
+          Devices:
+            serviceName === SERVICE_NAMES.OLLAMA && updatedAmdDevices
+              ? updatedAmdDevices
+              : hostConfig.Devices || undefined,
         },
         NetworkingConfig: inspectData.NetworkSettings?.Networks
           ? {
@@ -2035,10 +2149,17 @@ export class DockerService {
         newContainer = await this.docker.createContainer(newContainerConfig)
       } catch (createError: any) {
         // Rollback: rename old container back
-        this._broadcast(serviceName, 'update-rollback', `Failed to create new container: ${createError.message}. Rolling back...`)
+        this._broadcast(
+          serviceName,
+          'update-rollback',
+          `Failed to create new container: ${createError.message}. Rolling back...`
+        )
         await rollbackToOld()
         this.activeInstallations.delete(serviceName)
-        return { success: false, message: `Failed to create updated container: ${createError.message}` }
+        return {
+          success: false,
+          message: `Failed to create updated container: ${createError.message}`,
+        }
       }
 
       // Step 5: Start new container. If the start itself throws (bad device/GPU config,
@@ -2070,8 +2191,9 @@ export class DockerService {
       await new Promise((resolve) => setTimeout(resolve, 5000))
       const newContainerInfo = await newContainer.inspect().catch(() => null)
 
-      const apiReady = newContainerInfo?.State?.Running &&
-        (!isNomadOllamaImage(runtimeImage) || await this._waitForOllamaApi(newContainer))
+      const apiReady =
+        newContainerInfo?.State?.Running &&
+        (!isNomadOllamaImage(runtimeImage) || (await this._waitForOllamaApi(newContainer)))
       if (apiReady) {
         // Healthy — clean up old container
         try {
@@ -2142,7 +2264,10 @@ export class DockerService {
         try {
           await svc.save()
         } catch (saveErr: any) {
-          logger.error({ err: saveErr }, `[DockerService] Failed to reset installation_status for ${serviceName}`)
+          logger.error(
+            { err: saveErr },
+            `[DockerService] Failed to reset installation_status for ${serviceName}`
+          )
         }
       }
     }
@@ -2233,14 +2358,19 @@ export class DockerService {
           await this.docker.getImage(imageRef).remove()
         } catch (imgErr: any) {
           // Non-fatal: the image may be shared with another container or already gone.
-          logger.warn(`[DockerService] Could not remove image ${imageRef} for ${serviceName}: ${imgErr.message}`)
+          logger.warn(
+            `[DockerService] Could not remove image ${imageRef} for ${serviceName}: ${imgErr.message}`
+          )
         }
       }
 
       this.invalidateServicesStatusCache()
       return { success: true, message: `Container ${serviceName} removed` }
     } catch (error: any) {
-      logger.error({ err: error }, `[DockerService] removeCustomAppContainer failed for ${serviceName}`)
+      logger.error(
+        { err: error },
+        `[DockerService] removeCustomAppContainer failed for ${serviceName}`
+      )
       return { success: false, message: error.message }
     }
   }
@@ -2350,8 +2480,7 @@ export class DockerService {
         (s.cpu_stats?.cpu_usage?.total_usage ?? 0) - (s.precpu_stats?.cpu_usage?.total_usage ?? 0)
       const systemDelta =
         (s.cpu_stats?.system_cpu_usage ?? 0) - (s.precpu_stats?.system_cpu_usage ?? 0)
-      const numCpus =
-        s.cpu_stats?.online_cpus ?? s.cpu_stats?.cpu_usage?.percpu_usage?.length ?? 1
+      const numCpus = s.cpu_stats?.online_cpus ?? s.cpu_stats?.cpu_usage?.percpu_usage?.length ?? 1
       const cpuPercent =
         systemDelta > 0 && cpuDelta > 0 ? (cpuDelta / systemDelta) * numCpus * 100 : 0
 
@@ -2407,7 +2536,9 @@ export class DockerService {
       await new Promise((r) => setTimeout(r, 2000))
     }
     // Still in "starting" at timeout — accept it if it's at least running rather than roll back a slow boot.
-    return inspect.State?.Running ? { ready: true } : { ready: false, reason: 'health check timed out' }
+    return inspect.State?.Running
+      ? { ready: true }
+      : { ready: false, reason: 'health check timed out' }
   }
 
   /**
@@ -2433,7 +2564,10 @@ export class DockerService {
     // container and resurrect the stale one in its place.
     const staleOld = await this._findContainerByName(oldName)
     if (staleOld) {
-      await this.docker.getContainer(staleOld.Id).remove({ force: true }).catch(() => {})
+      await this.docker
+        .getContainer(staleOld.Id)
+        .remove({ force: true })
+        .catch(() => {})
     }
 
     try {
@@ -2457,7 +2591,10 @@ export class DockerService {
         serviceName === SERVICE_NAMES.HOMEBOX &&
         !recreateEnv.some((e: string) => e.startsWith('HBOX_AUTH_API_KEY_PEPPER='))
       ) {
-        recreateEnv = [...recreateEnv, `HBOX_AUTH_API_KEY_PEPPER=${await this._resolveHomeboxPepper()}`]
+        recreateEnv = [
+          ...recreateEnv,
+          `HBOX_AUTH_API_KEY_PEPPER=${await this._resolveHomeboxPepper()}`,
+        ]
       }
 
       const newContainer = await this.docker.createContainer({
@@ -2493,7 +2630,10 @@ export class DockerService {
       this.invalidateServicesStatusCache()
       return { success: true, message: `Service ${serviceName} reconfigured successfully` }
     } catch (error: any) {
-      logger.error({ err: error }, `[DockerService] recreateCustomAppContainer failed for ${serviceName}`)
+      logger.error(
+        { err: error },
+        `[DockerService] recreateCustomAppContainer failed for ${serviceName}`
+      )
       // Roll back: discard the failed new container and restore the renamed original.
       try {
         const failedNew = await this._findContainerByName(serviceName)
