@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS base
+FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS base
 
 # Install bash & curl for entrypoint script compatibility, graphicsmagick for pdf2pic, and vips-dev & build-base for sharp 
 RUN apt-get update && apt-get install -y \
@@ -11,17 +11,17 @@ RUN apt-get update && apt-get install -y \
       pciutils \
       && rm -rf /var/lib/apt/lists/*
 
-# @openzim/libzim 4.0.0 needs the matching 9.4.0 headers and shared library.
+# @openzim/libzim 4.7.0 needs the matching 9.8.2-1 headers and shared library.
 # Resume interrupted downloads and verify the archive before npm builds the binding.
 FROM base AS libzim
 ARG TARGETARCH
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) arch=x86_64; digest=4a755fcdbfb17f3421b5adf3b5e23c50c7e3f7ae05fa38df71f2d0c44f8feed3 ;; \
-      arm64) arch=aarch64-manylinux; digest=28eaf5a52e6d800c0ca9e215b8ad63e0805a4c98768f9a4134a38ff311b79400 ;; \
+      amd64) arch=x86_64; digest=6dc2d70cbe0e8d584ab70b489f82429dd9a6e9d509ea96b5a0c8da0fea0d7bbe ;; \
+      arm64) arch=aarch64-manylinux; digest=9365c0c624cf01ec46a1349299dbbb8608a4e4915f88649159ea1dc366f760f2 ;; \
       *) exit 1 ;; \
     esac; \
-    mkdir /archives; cd /archives; file="libzim_linux-${arch}-9.4.0.tar.gz"; \
+    mkdir /archives; cd /archives; file="libzim_linux-${arch}-9.8.2-1.tar.gz"; \
     for attempt in 1 2 3 4 5; do \
       curl -fSL --connect-timeout 15 --speed-limit 512 --speed-time 30 -C - -o "$file" \
         "https://download.openzim.org/release/libzim/$file" && break; \
@@ -32,14 +32,16 @@ RUN set -eu; \
 FROM base AS deps
 WORKDIR /app
 ADD admin/package.json admin/package-lock.json ./
-# The package installer skips its network fetch when the archive already exists.
-# Use the base image’s matching Node headers for concurrent native addon builds.
+# The 4.7.0 installer re-downloads even an existing archive. Replace only its
+# install hook with its own build script so it uses the checksum-verified files.
+# Other packages still run their normal native install hooks. Use local Node headers.
 RUN --mount=type=bind,from=libzim,source=/archives,target=/archives \
     npm ci --ignore-scripts \
     && dest=node_modules/@openzim/libzim/download \
     && mkdir -p "$dest" \
     && cp /archives/*.tar.gz "$dest/" \
     && tar -xzf /archives/*.tar.gz --strip-components=1 -C "$dest" \
+    && npm pkg set --prefix "$dest/.." 'scripts.install=npm run build' \
     && npm_config_nodedir=/usr/local npm rebuild \
     && rm "$dest"/*.tar.gz
 

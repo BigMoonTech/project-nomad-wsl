@@ -10,6 +10,11 @@ Project N.O.M.A.D. (Node for Offline Media, Archives, and Data) is an offline-fi
 
 All commands run from the `admin/` directory:
 
+Use Node 26 (the tested version is in `admin/.node-version`). The Dockerfile pins
+the same runtime for Linux amd64 and arm64. On Windows, install editor dependencies
+with `npm ci --ignore-scripts --include=dev`; libzim's native build runs in Linux
+(WSL2/Docker), not in the Windows editor. See [Windows editor setup](docs/WINDOWS_EDITOR.md).
+
 ```bash
 cd admin
 npm ci                          # Install dependencies

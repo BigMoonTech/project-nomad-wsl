@@ -22,6 +22,9 @@ jobs:
           docker run --rm --entrypoint node nomad-admin:ci -e \
             "require('@openzim/libzim'); require('sharp'); require('node:assert/strict').equal(require('./version.json').version, 'ci')"
           docker run --rm --network none --memory=512m --entrypoint node nomad-admin:ci --test \
+            tests/unit/native_dependencies.spec.js \
+            tests/unit/exec_timeout.spec.js \
+            tests/unit/wsl_disk.spec.js \
             tests/unit/regional_map_lfs.spec.js \
             tests/unit/map_assets_archive.spec.js \
             tests/unit/http_dependencies.spec.js \
@@ -48,6 +51,25 @@ jobs:
           import proxy
           result = proxy.translate_blocks("enes", ["Hello, how are you?", "This is a <b>house</b>."])
           assert "hola" in result[0].lower() and "<b>" in result[1] and "casa" in result[1], result'
+
+  windows-editor:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: admin/.node-version
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: Install editor dependencies without Linux native hooks
+        run: npm ci --ignore-scripts --include=dev
+      - name: Typecheck the server source
+        run: npm run typecheck
+      - name: Check map timeout and WSL resource handling
+        run: node --import ts-node-maintained/register/esm --test tests/unit/exec_timeout.spec.ts tests/unit/wsl_disk.spec.ts
 
   ollama:
     strategy:

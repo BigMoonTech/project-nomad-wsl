@@ -2,6 +2,9 @@
 # Exercise the production entrypoint and schema migrations on disposable Compose volumes.
 set -euo pipefail
 
+image=${SMOKE_IMAGE:-nomad-admin:ci}
+previous_version=${SMOKE_PREVIOUS_VERSION:-1.32.101}
+
 fixture=$(mktemp -d)
 project="nomad-smoke-${fixture##*.}"
 project=${project,,}
@@ -24,6 +27,12 @@ configure() {
     | .services.admin.image = $image
     | .services.admin.pull_policy = "missing"
     | .services.admin.ports = []
+    | .services.admin.mem_limit = "2g"
+    | .services.admin.cpus = 2
+    | .services.mysql.mem_limit = "1g"
+    | .services.mysql.cpus = 1
+    | .services.redis.mem_limit = "256m"
+    | .services.redis.cpus = 0.5
     | .services.admin.volumes = ["storage:/app/storage", "nomad-update-shared:/app/update-shared"]
     | .services.mysql.volumes = ["database:/var/lib/mysql"]
     | .services.redis.volumes = ["cache:/data"]
@@ -42,15 +51,15 @@ boot() {
 
 if [[ $(uname -m) == x86_64 ]]; then
   # Use the compose template and published admin that existing WSL2 users have.
-  git show v1.32.101:install/management_compose.yaml > "$fixture/previous.yml"
-  configure "$fixture/previous.yml" ghcr.io/bigmoontech/project-nomad-wsl:v1.32.101
+  git show "v${previous_version}:install/management_compose.yaml" > "$fixture/previous.yml"
+  configure "$fixture/previous.yml" "ghcr.io/bigmoontech/project-nomad-wsl:v${previous_version}"
   boot
   "${compose[@]}" exec -T mysql mysql -unomad_user -ptest nomad \
     -e "INSERT INTO kv_store (\`key\`, value) VALUES ('smoke.upgrade', 'persisted')"
   "${compose[@]}" stop admin
 fi
 
-configure install/management_compose.yaml nomad-admin:ci
+configure install/management_compose.yaml "$image"
 # Queue a download before the new worker boots, as on a restart with pending
 # Easy Setup jobs. The HTTP health check alone stays green when Ace fails.
 "${compose[@]}" up -d --wait redis

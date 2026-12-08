@@ -2,6 +2,9 @@
   "name": "project-nomad-admin",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=26 <27"
+  },
   "type": "module",
   "license": "Apache-2.0",
   "author": "BigMoonTech (Fork of Crosstalk Solutions, LLC)",
@@ -86,7 +89,7 @@
     "@headlessui/react": "2.2.9",
     "@inertiajs/react": "2.3.13",
     "@markdoc/markdoc": "0.5.4",
-    "@openzim/libzim": "4.0.0",
+    "@openzim/libzim": "4.7.0",
     "@protomaps/basemaps": "5.7.0",
     "@qdrant/js-client-rest": "1.16.2",
     "@scalar/api-reference": "1.62.4",
@@ -103,7 +106,7 @@
     "@vitejs/plugin-react": "4.7.0",
     "autoprefixer": "10.5.0",
     "axios": "1.21.1",
-    "better-sqlite3": "12.6.2",
+    "better-sqlite3": "12.11.1",
     "bullmq": "5.77.6",
     "cheerio": "1.2.0",
     "codemirror": "6.0.2",

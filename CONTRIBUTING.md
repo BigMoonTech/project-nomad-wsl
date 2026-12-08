@@ -49,6 +49,11 @@ When opening an issue:
 ---
 
 ## Getting Started with Contributing
+
+For this fork, start with [Windows/PyCharm editor setup](docs/WINDOWS_EDITOR.md)
+or [isolated container checks on Windows and DGX Spark](docs/CONTAINER_DEVELOPMENT.md).
+The tested Node version is recorded in `admin/.node-version`.
+
 **Please note**: this is the Getting Started guide for developing and contributing to NOMAD, NOT [installing NOMAD](https://github.com/Crosstalk-Solutions/project-nomad/blob/main/README.md) for regular use! 
 
 ### Prerequisites
