@@ -15,11 +15,7 @@ const ProgressBar = ({ progress, speed }: { progress: number; speed?: string }) 
           style={{ width: `${progress}%` }}
         />
       </div>
-      {speed && (
-        <div className="mt-1 text-sm text-text-muted">
-          Est. Speed: {speed}
-        </div>
-      )}
+      {speed && <div className="mt-1 text-sm text-text-muted">Est. Speed: {speed}</div>}
     </div>
   )
 }

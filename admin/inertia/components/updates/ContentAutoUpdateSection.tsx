@@ -162,7 +162,12 @@ export default function ContentAutoUpdateSection() {
         </div>
 
         <div className="mt-4 flex justify-end">
-          <StyledButton variant="primary" size="sm" onClick={handleSaveSchedule} disabled={!enabled}>
+          <StyledButton
+            variant="primary"
+            size="sm"
+            onClick={handleSaveSchedule}
+            disabled={!enabled}
+          >
             Save Schedule
           </StyledButton>
         </div>
@@ -228,14 +233,17 @@ export default function ContentAutoUpdateSection() {
                       )}
                     </div>
                     <span
-                      className={`shrink-0 text-xs font-medium ${resource.exceeds_cap
+                      className={`shrink-0 text-xs font-medium ${
+                        resource.exceeds_cap
                           ? 'text-desert-red'
                           : resource.eligible
                             ? 'text-desert-green'
                             : 'text-desert-stone'
-                        }`}
+                      }`}
                     >
-                      {resource.exceeds_cap ? 'Skipped — exceeds data cap, update manually' : resource.reason}
+                      {resource.exceeds_cap
+                        ? 'Skipped — exceeds data cap, update manually'
+                        : resource.reason}
                     </span>
                   </li>
                 ))}

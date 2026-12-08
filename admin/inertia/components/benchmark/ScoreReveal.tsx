@@ -63,10 +63,30 @@ export default function ScoreReveal({
     variant: 'cpu' | 'memory' | 'disk'
     icon: React.ReactNode
   }[] = [
-    { label: 'CPU', value: result.cpu_score * 100, variant: 'cpu', icon: <IconCpu className="w-6 h-6" /> },
-    { label: 'Memory', value: result.memory_score * 100, variant: 'memory', icon: <IconDatabase className="w-6 h-6" /> },
-    { label: 'Disk Read', value: result.disk_read_score * 100, variant: 'disk', icon: <IconServer className="w-6 h-6" /> },
-    { label: 'Disk Write', value: result.disk_write_score * 100, variant: 'disk', icon: <IconServer className="w-6 h-6" /> },
+    {
+      label: 'CPU',
+      value: result.cpu_score * 100,
+      variant: 'cpu',
+      icon: <IconCpu className="w-6 h-6" />,
+    },
+    {
+      label: 'Memory',
+      value: result.memory_score * 100,
+      variant: 'memory',
+      icon: <IconDatabase className="w-6 h-6" />,
+    },
+    {
+      label: 'Disk Read',
+      value: result.disk_read_score * 100,
+      variant: 'disk',
+      icon: <IconServer className="w-6 h-6" />,
+    },
+    {
+      label: 'Disk Write',
+      value: result.disk_write_score * 100,
+      variant: 'disk',
+      icon: <IconServer className="w-6 h-6" />,
+    },
   ]
   if (result.ai_tokens_per_second) {
     gauges.push({
@@ -149,7 +169,13 @@ export default function ScoreReveal({
                 key={g.label}
                 className="bg-desert-white rounded-lg p-4 border border-desert-stone-light"
               >
-                <CircularGauge value={g.value} label={g.label} size="md" variant={g.variant} icon={g.icon} />
+                <CircularGauge
+                  value={g.value}
+                  label={g.label}
+                  size="md"
+                  variant={g.variant}
+                  icon={g.icon}
+                />
               </div>
             ))}
           </div>

@@ -10,16 +10,16 @@ export default function SupportPage() {
         <main className="px-12 py-6 max-w-4xl">
           <h1 className="text-4xl font-semibold mb-4">Support the Project</h1>
           <p className="text-text-muted mb-10 text-lg">
-            Project NOMAD is 100% free and open source — no subscriptions, no paywalls, no catch.
-            If you'd like to help keep the project going, here are a few ways to show your support.
+            Project NOMAD is 100% free and open source — no subscriptions, no paywalls, no catch. If
+            you'd like to help keep the project going, here are a few ways to show your support.
           </p>
 
           {/* Ko-fi */}
           <section className="mb-12">
             <h2 className="text-2xl font-semibold mb-3">Buy Us a Coffee</h2>
             <p className="text-text-muted mb-4">
-              Every contribution helps fund development, server costs, and new content packs for NOMAD.
-              Even a small donation goes a long way.
+              Every contribution helps fund development, server costs, and new content packs for
+              NOMAD. Even a small donation goes a long way.
             </p>
             <a
               href="https://ko-fi.com/crosstalk"
@@ -48,8 +48,8 @@ export default function SupportPage() {
               />
             </a>
             <p className="text-text-muted mb-4">
-              Rogue Support is a networking consultation service for home users.
-              Think of it as Uber for computer networking — expert help when you need it.
+              Rogue Support is a networking consultation service for home users. Think of it as Uber
+              for computer networking — expert help when you need it.
             </p>
             <a
               href="https://rogue.support"
@@ -74,8 +74,8 @@ export default function SupportPage() {
                   className="text-blue-600 hover:underline"
                 >
                   Star the upstream project on GitHub
-                </a>
-                {' '}— it helps more people discover NOMAD
+                </a>{' '}
+                — it helps more people discover NOMAD
               </li>
               <li>
                 <a
@@ -85,8 +85,8 @@ export default function SupportPage() {
                   className="text-blue-600 hover:underline"
                 >
                   Report general bugs and suggest features
-                </a>
-                {' '}— every report makes NOMAD better
+                </a>{' '}
+                — every report makes NOMAD better
               </li>
               <li>Share NOMAD with someone who'd use it — word of mouth is the best marketing</li>
               <li>
@@ -97,8 +97,8 @@ export default function SupportPage() {
                   className="text-blue-600 hover:underline"
                 >
                   Join the Discord community
-                </a>
-                {' '}— hang out, share your build, help other users
+                </a>{' '}
+                — hang out, share your build, help other users
               </li>
             </ul>
           </section>
@@ -107,8 +107,8 @@ export default function SupportPage() {
           <section className="mb-10 p-5 rounded-lg border border-desert-stone-light bg-desert-stone-lighter/30">
             <h2 className="text-2xl font-semibold mb-3">About This Build</h2>
             <p className="text-text-muted mb-4">
-              You're running the unofficial <strong>WSL2 and ARM64 Linux</strong> fork of Project N.O.M.A.D.,
-              maintained by{' '}
+              You're running the unofficial <strong>WSL2 and ARM64 Linux</strong> fork of Project
+              N.O.M.A.D., maintained by{' '}
               <a
                 href="https://github.com/BigMoonTech"
                 target="_blank"
@@ -116,7 +116,8 @@ export default function SupportPage() {
                 className="text-blue-600 hover:underline"
               >
                 BigMoonTech
-              </a>. The original project by{' '}
+              </a>
+              . The original project by{' '}
               <a
                 href="https://crosstalksolutions.com"
                 target="_blank"
@@ -124,8 +125,8 @@ export default function SupportPage() {
                 className="text-blue-600 hover:underline"
               >
                 Crosstalk Solutions
-              </a>
-              {' '}provides the core Command Center.
+              </a>{' '}
+              provides the core Command Center.
             </p>
             <ul className="space-y-2 text-text-muted">
               <li>
@@ -136,8 +137,8 @@ export default function SupportPage() {
                   className="text-blue-600 hover:underline"
                 >
                   Report fork-specific bugs
-                </a>
-                {' '}— for issues on WSL2 + Docker Desktop or native ARM64 Docker Engine
+                </a>{' '}
+                — for issues on WSL2 + Docker Desktop or native ARM64 Docker Engine
               </li>
               <li>
                 <a
@@ -151,7 +152,6 @@ export default function SupportPage() {
               </li>
             </ul>
           </section>
-
         </main>
       </div>
     </SettingsLayout>

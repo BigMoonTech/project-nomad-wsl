@@ -75,13 +75,13 @@ const getColorSortValue = (color: string, customColor?: string | null): ColorSor
 }
 
 export default function MarkerPanel({
-                                      markers,
-                                      onDelete,
-                                      onFlyTo,
-                                      onSelect,
-                                      onToggleVisibility,
-                                      selectedMarkerId,
-                                    }: MarkerPanelProps) {
+  markers,
+  onDelete,
+  onFlyTo,
+  onSelect,
+  onToggleVisibility,
+  selectedMarkerId,
+}: MarkerPanelProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   // The pin whose delete is armed. Deleting a place is not undoable and the
@@ -123,17 +123,17 @@ export default function MarkerPanel({
               ? Number(a.visible) - Number(b.visible)
               : sortField === 'icon'
                 ? (a.icon ? 1 : 0) - (b.icon ? 1 : 0) ||
-                (a.icon ?? '').localeCompare(b.icon ?? '', undefined, { sensitivity: 'base' })
+                  (a.icon ?? '').localeCompare(b.icon ?? '', undefined, { sensitivity: 'base' })
                 : (() => {
-                  const aColor = getColorSortValue(a.color, a.customColor)
-                  const bColor = getColorSortValue(b.color, b.customColor)
+                    const aColor = getColorSortValue(a.color, a.customColor)
+                    const bColor = getColorSortValue(b.color, b.customColor)
 
-                  return (
-                    aColor.bucket - bColor.bucket ||
-                    aColor.hue - bColor.hue ||
-                    aColor.lightness - bColor.lightness
-                  )
-                })()
+                    return (
+                      aColor.bucket - bColor.bucket ||
+                      aColor.hue - bColor.hue ||
+                      aColor.lightness - bColor.lightness
+                    )
+                  })()
 
         return sortDirection === 'asc' ? result : -result
       })
@@ -306,10 +306,7 @@ export default function MarkerPanel({
           )}
         </div>
 
-        <span
-          aria-hidden="true"
-          className="rounded p-0.5 text-text-muted transition-colors"
-        >
+        <span aria-hidden="true" className="rounded p-0.5 text-text-muted transition-colors">
           <IconX size={16} />
         </span>
       </div>

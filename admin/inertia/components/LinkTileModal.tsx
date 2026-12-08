@@ -176,8 +176,8 @@ export default function LinkTileModal({
             ))}
           </div>
           <p className="mt-1.5 text-xs text-text-muted">
-            Links stay outlined rather than filled whichever color you pick, so they
-            are distinguishable from apps NOMAD manages.
+            Links stay outlined rather than filled whichever color you pick, so they are
+            distinguishable from apps NOMAD manages.
           </p>
         </div>
       </div>

@@ -163,7 +163,9 @@ export default function BenchmarkPage(props: {
     onError: (error: any) => {
       // Check if this is a 409 Conflict error (already submitted)
       if (error.status === 409) {
-        setSubmitError('A benchmark for this system with the same or higher score has already been submitted.')
+        setSubmitError(
+          'A benchmark for this system with the same or higher score has already been submitted.'
+        )
       } else {
         setSubmitError(error.message)
       }
@@ -380,25 +382,25 @@ export default function BenchmarkPage(props: {
                       ) : (
                         <>
                           <div className="flex items-center gap-3">
-                        <div
+                            <div
                               className={`text-5xl font-bold ${
-                            scoreInfo?.isPartial
-                              ? 'text-desert-stone-dark'
-                              : getScoreColor(latestResult.nomad_score)
-                          }`}
+                                scoreInfo?.isPartial
+                                  ? 'text-desert-stone-dark'
+                                  : getScoreColor(latestResult.nomad_score)
+                              }`}
                             >
                               {latestResult.nomad_score.toFixed(1)}
                             </div>
-                        {scoreInfo?.isPartial && (
-                          <span className="px-2 py-1 rounded-md bg-desert-stone-light text-desert-stone-dark text-xs font-semibold uppercase tracking-wide">
-                            Partial
-                          </span>
-                        )}
-                      </div>
+                            {scoreInfo?.isPartial && (
+                              <span className="px-2 py-1 rounded-md bg-desert-stone-light text-desert-stone-dark text-xs font-semibold uppercase tracking-wide">
+                                Partial
+                              </span>
+                            )}
+                          </div>
                           <p className="text-desert-stone-dark">
                             {scoreInfo?.isPartial
-                          ? scoreInfo.cta
-                          : 'Your NOMAD Score is a weighted composite of all benchmark results.'}
+                              ? scoreInfo.cta
+                              : 'Your NOMAD Score is a weighted composite of all benchmark results.'}
                           </p>
                         </>
                       )}
@@ -811,9 +813,7 @@ export default function BenchmarkPage(props: {
                                 </span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-desert-stone-dark">
-                                  Disk read (O_DIRECT)
-                                </span>
+                                <span className="text-desert-stone-dark">Disk read (O_DIRECT)</span>
                                 <span className="font-mono">
                                   {latestResult.disk_read_mb_per_sec?.toFixed(1)} MB/s
                                 </span>
@@ -858,7 +858,9 @@ export default function BenchmarkPage(props: {
                                 <div className="flex justify-between">
                                   <span className="text-desert-stone-dark">sysbench</span>
                                   <span className="font-mono text-xs">
-                                    {latestResult.sysbench_digest.replace('sha256:', '').slice(0, 12)}
+                                    {latestResult.sysbench_digest
+                                      .replace('sha256:', '')
+                                      .slice(0, 12)}
                                   </span>
                                 </div>
                               )}

@@ -77,17 +77,21 @@ export default function KbGuardrailModal({
                 <div className="px-6 py-5 space-y-3">
                   <p className="text-text-primary text-sm">
                     Indexing this batch for the AI Assistant will use approximately{' '}
-                    <strong>{formatBytes(estimateBytes, 1)}</strong> of disk space for embeddings, on top of the raw downloads.
+                    <strong>{formatBytes(estimateBytes, 1)}</strong> of disk space for embeddings,
+                    on top of the raw downloads.
                   </p>
 
                   {freeReason && (
                     <p className="text-text-secondary text-sm">
-                      That's more than 10% of your remaining free disk space ({formatBytes(freeReason.freeBytes, 1)} free). Embedding can take several hours and is hard to interrupt cleanly once started.
+                      That's more than 10% of your remaining free disk space (
+                      {formatBytes(freeReason.freeBytes, 1)} free). Embedding can take several hours
+                      and is hard to interrupt cleanly once started.
                     </p>
                   )}
 
                   <p className="text-text-secondary text-sm">
-                    If you'd rather review per-item before indexing, cancel here and switch your Auto-index setting to <strong>Manual</strong> from the Knowledge Base panel.
+                    If you'd rather review per-item before indexing, cancel here and switch your
+                    Auto-index setting to <strong>Manual</strong> from the Knowledge Base panel.
                   </p>
                 </div>
 

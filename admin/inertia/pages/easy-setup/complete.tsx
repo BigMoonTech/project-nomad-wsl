@@ -34,10 +34,10 @@ export default function EasySetupWizardComplete() {
           <ActiveDownloads withHeader />
           <Alert
             title="Running in the Background"
-            message='Feel free to leave this page at any time - your app installs and downloads will continue in the background! Please note, the Information Library (if installed) may be unavailable until all initial downloads complete.'
+            message="Feel free to leave this page at any time - your app installs and downloads will continue in the background! Please note, the Information Library (if installed) may be unavailable until all initial downloads complete."
             type="info"
             variant="solid"
-            className='mt-12'
+            className="mt-12"
           />
           <div className="flex justify-center mt-8 pt-4 border-t border-desert-stone-light">
             <div className="flex space-x-4">

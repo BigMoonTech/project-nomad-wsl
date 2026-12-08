@@ -12,11 +12,11 @@ type ViewMapMarkerPopupProps = {
 }
 
 export default function ViewMapMarkerPopup({
-                                             marker,
-                                             onClose,
-                                             onEdit,
-                                             onMouseEnter,
-                                           }: ViewMapMarkerPopupProps) {
+  marker,
+  onClose,
+  onEdit,
+  onMouseEnter,
+}: ViewMapMarkerPopupProps) {
   return (
     <Popup
       longitude={marker.longitude}

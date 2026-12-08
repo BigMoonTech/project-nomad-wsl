@@ -63,14 +63,15 @@ export default function CollectionsManager({ onClose }: CollectionsManagerProps)
     >
       <div className="text-left">
         <p className="text-sm text-text-secondary mb-4">
-          Rename or remove collections. Removing a collection doesn't delete any files —
-          they're simply moved back to Uncategorized so you can re-sort them.
+          Rename or remove collections. Removing a collection doesn't delete any files — they're
+          simply moved back to Uncategorized so you can re-sort them.
         </p>
 
         {isLoading && <p className="text-sm text-text-muted">Loading…</p>}
         {!isLoading && collections.length === 0 && (
           <p className="text-sm text-text-muted">
-            No collections yet. Assign a file to a collection from the Knowledge Base table to create one.
+            No collections yet. Assign a file to a collection from the Knowledge Base table to
+            create one.
           </p>
         )}
 

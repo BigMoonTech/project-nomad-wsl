@@ -146,7 +146,7 @@ export default function Chat({
       try {
         const stored = localStorage.getItem(`nomad:thinking:${m.name}`)
         if (stored !== null) next[m.name] = stored === 'true'
-      } catch { }
+      } catch {}
     }
     setThinkingOverrides(next)
   }, [installedModels])
@@ -167,7 +167,7 @@ export default function Chat({
     setThinkingOverrides((prev) => ({ ...prev, [model]: value }))
     try {
       localStorage.setItem(`nomad:thinking:${model}`, String(value))
-    } catch { }
+    } catch {}
   }, [])
 
   const { data: chatSuggestions, isLoading: chatSuggestionsLoading } = useQuery<string[]>({
@@ -457,7 +457,8 @@ export default function Chat({
               model: selectedModel || 'llama3.2',
               messages: chatMessages,
               stream: true,
-              sessionId: sessionId ? Number(sessionId) : undefined, think: effectiveThinking(selectedModel),
+              sessionId: sessionId ? Number(sessionId) : undefined,
+              think: effectiveThinking(selectedModel),
               collection: collectionFilter || undefined,
               images: images.map((image) => image.file),
             },
@@ -495,13 +496,13 @@ export default function Chat({
                   prev.map((m) =>
                     m.id === assistantMsgId
                       ? {
-                        ...m,
-                        content: m.content + chunkContent,
-                        thinking: (m.thinking ?? '') + chunkThinking,
-                        isStreaming: !done,
-                        isThinking: isThinkingPhase,
-                        thinkingDuration: thinkingDuration ?? undefined,
-                      }
+                          ...m,
+                          content: m.content + chunkContent,
+                          thinking: (m.thinking ?? '') + chunkThinking,
+                          isStreaming: !done,
+                          isThinking: isThinkingPhase,
+                          thinkingDuration: thinkingDuration ?? undefined,
+                        }
                       : m
                   )
                 )
@@ -571,7 +572,17 @@ export default function Chat({
         })
       }
     },
-    [activeSessionId, messages, selectedModel, collectionFilter, chatMutation, queryClient, streamingEnabled, effectiveThinking, abortCurrentStream]
+    [
+      activeSessionId,
+      messages,
+      selectedModel,
+      collectionFilter,
+      chatMutation,
+      queryClient,
+      streamingEnabled,
+      effectiveThinking,
+      abortCurrentStream,
+    ]
   )
 
   return (
@@ -660,7 +671,9 @@ export default function Chat({
                   >
                     <option value="">All</option>
                     {knownCollections.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
                     ))}
                   </select>
                 </div>

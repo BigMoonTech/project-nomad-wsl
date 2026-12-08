@@ -1,20 +1,19 @@
 type ScaleUnit = 'imperial' | 'metric' | 'nautical'
 
 type ScaleUnitSelectorProps = {
-    scaleUnit: ScaleUnit
-    onChange: (unit: ScaleUnit) => void
-    onMouseEnter?: () => void
+  scaleUnit: ScaleUnit
+  onChange: (unit: ScaleUnit) => void
+  onMouseEnter?: () => void
 }
 
 export default function ScaleUnitSelector({
-                                          scaleUnit,
-                                          onChange,
-                                          onMouseEnter,
-                                        }: ScaleUnitSelectorProps) {
+  scaleUnit,
+  onChange,
+  onMouseEnter,
+}: ScaleUnitSelectorProps) {
   return (
     <div className="absolute bottom-[30px] left-[10px] z-[2]" onMouseEnter={onMouseEnter}>
       <div className="inline-flex overflow-hidden rounded text-[11px] font-semibold leading-none shadow-[0_0_0_2px_rgba(0,0,0,0.1)]">
-
         {/* Metric */}
         <button
           type="button"
@@ -62,7 +61,6 @@ export default function ScaleUnitSelector({
         >
           Nautical
         </button>
-
       </div>
     </div>
   )

@@ -44,7 +44,9 @@ export default function CollectionCombobox({
   const [userTyped, setUserTyped] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState<{ left: number; top: number; width: number } | null>(null)
+  const [position, setPosition] = useState<{ left: number; top: number; width: number } | null>(
+    null
+  )
 
   useEffect(() => {
     setQuery(value)
@@ -153,46 +155,49 @@ export default function CollectionCombobox({
         placeholder={placeholder}
         className="w-full rounded border border-border-subtle bg-surface-primary px-2 py-1 text-sm text-text-primary disabled:opacity-50"
       />
-      {isOpen && !disabled && position && createPortal(
-        <div
-          ref={dropdownRef}
-          style={{ left: position.left, top: position.top, width: position.width }}
-          className="fixed z-[60] max-h-56 overflow-auto rounded border border-border-subtle bg-surface-primary shadow-lg"
-        >
-          {allowUncategorized && (
-            <button
-              type="button"
-              className="block w-full text-left px-2 py-1.5 text-sm text-text-secondary hover:bg-surface-secondary"
-              onClick={() => commit('')}
-            >
-              Uncategorized
-            </button>
-          )}
-          {filtered.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              className="block w-full text-left px-2 py-1.5 text-sm text-text-primary hover:bg-surface-secondary"
-              onClick={() => commit(opt)}
-            >
-              {opt}
-            </button>
-          ))}
-          {showCreateOption && (
-            <button
-              type="button"
-              className="block w-full text-left px-2 py-1.5 text-sm text-desert-green font-medium hover:bg-surface-secondary border-t border-border-subtle"
-              onClick={() => commit(query.trim().toLowerCase())}
-            >
-              + Create "{query.trim().toLowerCase()}"
-            </button>
-          )}
-          {filtered.length === 0 && !showCreateOption && (
-            <div className="px-2 py-1.5 text-sm text-text-muted">No matches</div>
-          )}
-        </div>,
-        document.body
-      )}
+      {isOpen &&
+        !disabled &&
+        position &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            style={{ left: position.left, top: position.top, width: position.width }}
+            className="fixed z-[60] max-h-56 overflow-auto rounded border border-border-subtle bg-surface-primary shadow-lg"
+          >
+            {allowUncategorized && (
+              <button
+                type="button"
+                className="block w-full text-left px-2 py-1.5 text-sm text-text-secondary hover:bg-surface-secondary"
+                onClick={() => commit('')}
+              >
+                Uncategorized
+              </button>
+            )}
+            {filtered.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                className="block w-full text-left px-2 py-1.5 text-sm text-text-primary hover:bg-surface-secondary"
+                onClick={() => commit(opt)}
+              >
+                {opt}
+              </button>
+            ))}
+            {showCreateOption && (
+              <button
+                type="button"
+                className="block w-full text-left px-2 py-1.5 text-sm text-desert-green font-medium hover:bg-surface-secondary border-t border-border-subtle"
+                onClick={() => commit(query.trim().toLowerCase())}
+              >
+                + Create "{query.trim().toLowerCase()}"
+              </button>
+            )}
+            {filtered.length === 0 && !showCreateOption && (
+              <div className="px-2 py-1.5 text-sm text-text-muted">No matches</div>
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

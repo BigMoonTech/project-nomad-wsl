@@ -85,9 +85,7 @@ function PhaseBlock({
 
       <p className="text-xs text-text-secondary">{explainer}</p>
 
-      {counterLeft && (
-        <div className="text-xs text-text-secondary tabular-nums">{counterLeft}</div>
-      )}
+      {counterLeft && <div className="text-xs text-text-secondary tabular-nums">{counterLeft}</div>}
 
       {(running || completed || failed) && (
         <div className="w-full bg-surface-elevated rounded-full h-2 overflow-hidden">

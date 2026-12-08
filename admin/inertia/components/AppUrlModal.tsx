@@ -21,7 +21,13 @@ interface AppUrlModalProps {
  * local DNS (e.g. https://jellyfin.myhomelab.net). Leaving the field empty clears the override and
  * reverts to the default host + port link. Works for both curated and custom apps.
  */
-export default function AppUrlModal({ open, service, onClose, onSaved, showError }: AppUrlModalProps) {
+export default function AppUrlModal({
+  open,
+  service,
+  onClose,
+  onSaved,
+  showError,
+}: AppUrlModalProps) {
   const [value, setValue] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -68,9 +74,10 @@ export default function AppUrlModal({ open, service, onClose, onSaved, showError
     >
       <div className="space-y-4 text-sm">
         <p className="text-text-muted">
-          Set where <span className="font-medium text-text-primary">{appName}</span> opens from — useful
-          if you reach it through a reverse proxy or local DNS. Leave this empty to use the default
-          address ({service?.ui_location ? `host + port ${service.ui_location}` : 'host + port'}).
+          Set where <span className="font-medium text-text-primary">{appName}</span> opens from —
+          useful if you reach it through a reverse proxy or local DNS. Leave this empty to use the
+          default address (
+          {service?.ui_location ? `host + port ${service.ui_location}` : 'host + port'}).
         </p>
 
         <div>
@@ -86,7 +93,13 @@ export default function AppUrlModal({ open, service, onClose, onSaved, showError
               className="flex-1 min-w-0"
             />
             {value.length > 0 && (
-              <StyledButton size="sm" variant="ghost" icon="IconX" onClick={() => setValue('')} className="mb-1.5">
+              <StyledButton
+                size="sm"
+                variant="ghost"
+                icon="IconX"
+                onClick={() => setValue('')}
+                className="mb-1.5"
+              >
                 Clear
               </StyledButton>
             )}
@@ -99,7 +112,8 @@ export default function AppUrlModal({ open, service, onClose, onSaved, showError
           ) : (
             <>
               <p className="mt-1.5 text-xs text-text-muted">
-                No scheme? We'll default to <span className="font-mono">http://</span>.</p>
+                No scheme? We'll default to <span className="font-mono">http://</span>.
+              </p>
               <p className="mt-1.5 text-xs text-text-muted">
                 Opens as:{' '}
                 <span className="font-mono break-all text-text-primary">{previewLink}</span>

@@ -11,7 +11,13 @@ import Alert from '~/components/Alert'
 import GpuPassthroughAlert from '~/components/GpuPassthroughAlert'
 import { useSystemInfo } from '~/hooks/useSystemInfo'
 import StatusCard from '~/components/systeminfo/StatusCard'
-import { IconCpu, IconDatabase, IconServer, IconDeviceDesktop, IconComponents } from '@tabler/icons-react'
+import {
+  IconCpu,
+  IconDatabase,
+  IconServer,
+  IconDeviceDesktop,
+  IconComponents,
+} from '@tabler/icons-react'
 
 export default function SettingsPage(props: {
   system: { info: SystemInformationResponse | undefined }
@@ -23,12 +29,11 @@ export default function SettingsPage(props: {
 
   // Use (total - available) to reflect actual memory pressure.
   // mem.used includes reclaimable buff/cache on Linux, which inflates the number.
-  const memoryUsed = info?.mem.total && info?.mem.available != null
-    ? info.mem.total - info.mem.available
-    : info?.mem.used || 0
-  const memoryUsagePercent = info?.mem.total
-    ? ((memoryUsed / info.mem.total) * 100).toFixed(1)
-    : 0
+  const memoryUsed =
+    info?.mem.total && info?.mem.available != null
+      ? info.mem.total - info.mem.available
+      : info?.mem.used || 0
+  const memoryUsagePercent = info?.mem.total ? ((memoryUsed / info.mem.total) * 100).toFixed(1) : 0
 
   const swapUsagePercent = info?.mem.swaptotal
     ? ((info.mem.swapused / info.mem.swaptotal) * 100).toFixed(1)
@@ -38,11 +43,12 @@ export default function SettingsPage(props: {
   const uptimeDays = Math.floor(uptimeSeconds / 86400)
   const uptimeHours = Math.floor((uptimeSeconds % 86400) / 3600)
   const uptimeMinutes = Math.floor((uptimeSeconds % 3600) / 60)
-  const uptimeDisplay = uptimeDays > 0
-    ? `${uptimeDays}d ${uptimeHours}h ${uptimeMinutes}m`
-    : uptimeHours > 0
-      ? `${uptimeHours}h ${uptimeMinutes}m`
-      : `${uptimeMinutes}m`
+  const uptimeDisplay =
+    uptimeDays > 0
+      ? `${uptimeDays}d ${uptimeHours}h ${uptimeMinutes}m`
+      : uptimeHours > 0
+        ? `${uptimeHours}h ${uptimeMinutes}m`
+        : `${uptimeMinutes}m`
 
   // Build storage display items - fall back to fsSize when disk array is empty
   const storageItems = getAllDiskDisplayItems(info?.disk, info?.fsSize)
@@ -62,8 +68,8 @@ export default function SettingsPage(props: {
           {isWsl2 && (
             <p className="mb-6 text-desert-stone-dark">
               These readings show the resources visible to NOMAD inside WSL2. Memory is shared with
-              other Linux processes and containers. Your Windows PC may have more RAM installed
-              than WSL is configured to use.
+              other Linux processes and containers. Your Windows PC may have more RAM installed than
+              WSL is configured to use.
             </p>
           )}
           {Number(memoryUsagePercent) > 90 && (
@@ -159,14 +165,16 @@ export default function SettingsPage(props: {
                   title="Graphics"
                   icon={<IconComponents className="w-6 h-6" />}
                   variant="elevated"
-                  data={info.graphics.controllers.map((gpu, i) => {
-                    const prefix = info.graphics.controllers.length > 1 ? `GPU ${i + 1} ` : ''
-                    return [
-                      { label: `${prefix}Model`, value: gpu.model },
-                      { label: `${prefix}Vendor`, value: gpu.vendor },
-                      { label: `${prefix}VRAM`, value: gpu.vram ? `${gpu.vram} MB` : 'N/A' },
-                    ]
-                  }).flat()}
+                  data={info.graphics.controllers
+                    .map((gpu, i) => {
+                      const prefix = info.graphics.controllers.length > 1 ? `GPU ${i + 1} ` : ''
+                      return [
+                        { label: `${prefix}Model`, value: gpu.model },
+                        { label: `${prefix}Vendor`, value: gpu.vendor },
+                        { label: `${prefix}VRAM`, value: gpu.vram ? `${gpu.vram} MB` : 'N/A' },
+                      ]
+                    })
+                    .flat()}
                 />
               )}
             </div>
@@ -223,9 +231,9 @@ export default function SettingsPage(props: {
             </h2>
             {isWsl2 && (
               <p className="mb-4 text-desert-stone-dark">
-                Capacity and usage are measured from the filesystem holding NOMAD's content.
-                For a WSL virtual disk, capacity is its virtual limit, not the Windows physical
-                drive's size. Growing the virtual disk also requires free space on its Windows drive.
+                Capacity and usage are measured from the filesystem holding NOMAD's content. For a
+                WSL virtual disk, capacity is its virtual limit, not the Windows physical drive's
+                size. Growing the virtual disk also requires free space on its Windows drive.
               </p>
             )}
             <div className="bg-desert-white rounded-lg p-8 border border-desert-stone-light shadow-sm hover:shadow-lg transition-shadow">

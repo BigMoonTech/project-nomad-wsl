@@ -5,7 +5,11 @@ import StyledButton from '~/components/StyledButton'
 import InteractionColumn from '~/components/drug-reference/InteractionColumn'
 import IngestStatus from '~/components/drug-reference/IngestStatus'
 import { IconAlertTriangle, IconArrowLeft } from '@tabler/icons-react'
-import type { DrugSearchResult, DrugIngestStatus, DrugInteractionEntry } from '../../../types/drug_reference'
+import type {
+  DrugSearchResult,
+  DrugIngestStatus,
+  DrugInteractionEntry,
+} from '../../../types/drug_reference'
 import { MAX_COMPARE, parseCompareIds } from '../../../util/compare_ids'
 
 interface PageProps {
@@ -137,7 +141,8 @@ export default function DrugReferenceInteractions({ ingestStatus, rowCount }: Pa
         <div className="mb-5">
           <h1 className="text-2xl font-bold mb-1">Compare label warnings</h1>
           <p className="text-sm opacity-70">
-            View each drug's FDA-labeled interaction warnings side by side. Select up to {MAX_COMPARE} drugs.
+            View each drug's FDA-labeled interaction warnings side by side. Select up to{' '}
+            {MAX_COMPARE} drugs.
           </p>
         </div>
 
@@ -145,10 +150,12 @@ export default function DrugReferenceInteractions({ ingestStatus, rowCount }: Pa
         <div className="flex gap-3 items-start bg-amber-50 border border-amber-300 rounded-lg px-4 py-3 mb-6">
           <IconAlertTriangle size={20} className="text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-amber-900 leading-relaxed">
-            <strong>This shows each drug's own FDA-labeled interaction warnings, individually.</strong>{' '}
-            It is <strong>not</strong> a cross-drug interaction checker and is{' '}
-            <strong>not</strong> a substitute for professional medical review. Absence of text
-            here does not mean a drug is safe to combine.
+            <strong>
+              This shows each drug's own FDA-labeled interaction warnings, individually.
+            </strong>{' '}
+            It is <strong>not</strong> a cross-drug interaction checker and is <strong>not</strong>{' '}
+            a substitute for professional medical review. Absence of text here does not mean a drug
+            is safe to combine.
           </p>
         </div>
 
@@ -235,12 +242,8 @@ export default function DrugReferenceInteractions({ ingestStatus, rowCount }: Pa
               />
 
               {/* Picker results */}
-              {pickerLoading && (
-                <div className="mt-2 text-xs text-text-secondary">Searching…</div>
-              )}
-              {pickerError && (
-                <div className="mt-2 text-xs text-red-600">{pickerError}</div>
-              )}
+              {pickerLoading && <div className="mt-2 text-xs text-text-secondary">Searching…</div>}
+              {pickerError && <div className="mt-2 text-xs text-red-600">{pickerError}</div>}
               {pickerSearched && pickerResults.length === 0 && !pickerLoading && (
                 <div className="mt-2 text-xs text-text-secondary">No results for "{query}"</div>
               )}
@@ -261,7 +264,9 @@ export default function DrugReferenceInteractions({ ingestStatus, rowCount }: Pa
             {/* ── Comparison columns ────────────────────────────────────────── */}
             {selectedIds.length === 0 ? (
               <div className="text-center py-12 text-text-muted border-2 border-dashed border-border-subtle rounded-lg">
-                <p className="text-sm">Select drugs above to compare their labeled interaction warnings.</p>
+                <p className="text-sm">
+                  Select drugs above to compare their labeled interaction warnings.
+                </p>
               </div>
             ) : loadingEntries ? (
               <div className="text-center py-12 text-text-muted">

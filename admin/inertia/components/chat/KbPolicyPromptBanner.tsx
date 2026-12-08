@@ -58,7 +58,8 @@ export default function KbPolicyPromptBanner() {
     onError: (error: any) => {
       addNotification({
         type: 'error',
-        message: error?.message || 'Could not start indexing. Try again from the Knowledge Base panel.',
+        message:
+          error?.message || 'Could not start indexing. Try again from the Knowledge Base panel.',
       })
     },
   })
@@ -68,7 +69,8 @@ export default function KbPolicyPromptBanner() {
     onSuccess: () => {
       addNotification({
         type: 'success',
-        message: 'Your content stays unindexed for now. You can opt in any time from the Knowledge Base panel.',
+        message:
+          'Your content stays unindexed for now. You can opt in any time from the Knowledge Base panel.',
       })
       queryClient.invalidateQueries({ queryKey: ['kbPolicyPromptState'] })
       queryClient.invalidateQueries({ queryKey: ['ingestPolicy'] })
@@ -96,8 +98,8 @@ export default function KbPolicyPromptBanner() {
               {fileCount === 1
                 ? `Index your existing file for ${aiAssistantName}?`
                 : `Index your ${fileCount.toLocaleString()} existing files for ${aiAssistantName}?`}
-            </strong>
-            {' '}When indexed, {aiAssistantName} can reference them while answering your questions.
+            </strong>{' '}
+            When indexed, {aiAssistantName} can reference them while answering your questions.
           </p>
         </div>
         <div className="flex gap-2 flex-shrink-0">

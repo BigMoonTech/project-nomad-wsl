@@ -1,4 +1,4 @@
-import { IconWand } from "@tabler/icons-react";
+import { IconWand } from '@tabler/icons-react'
 
 export default function ChatAssistantAvatar() {
   return (

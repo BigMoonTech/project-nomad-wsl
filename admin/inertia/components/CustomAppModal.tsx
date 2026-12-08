@@ -132,9 +132,7 @@ export default function CustomAppModal({
   // conflicts, resource/guard warnings and hard blocks so the user gets feedback before submitting.
   useEffect(() => {
     if (!open) return
-    const validPorts = ports
-      .map((p) => parseInt(p.host, 10))
-      .filter((p) => !isNaN(p))
+    const validPorts = ports.map((p) => parseInt(p.host, 10)).filter((p) => !isNaN(p))
     const validVolumes = volumes.filter((v) => v.host_path && v.container_path)
 
     if (validPorts.length === 0 && validVolumes.length === 0 && !image.trim()) {
@@ -266,7 +264,10 @@ export default function CustomAppModal({
         onCreated(result.service_name)
       } else {
         // Check if it's a port conflict error — show warnings and let user force
-        if (result?.message?.toLowerCase().includes('port') || result?.message?.toLowerCase().includes('conflict')) {
+        if (
+          result?.message?.toLowerCase().includes('port') ||
+          result?.message?.toLowerCase().includes('conflict')
+        ) {
           showError(result.message)
         } else {
           showError(result?.message || 'Failed to create custom app.')
@@ -291,7 +292,7 @@ export default function CustomAppModal({
       onCancel={handleClose}
       cancelText="Cancel"
       onConfirm={handleSubmit}
-      confirmVariant='primary'
+      confirmVariant="primary"
       confirmText={isEdit ? 'Save & Recreate' : 'Install'}
       confirmIcon="IconBrandDocker"
       confirmLoading={submitting}
@@ -302,7 +303,7 @@ export default function CustomAppModal({
         {/* Image + Name */}
         <div className="grid grid-cols-2 gap-4">
           <Input
-            name='image'
+            name="image"
             label="Docker Image"
             placeholder="e.g. nginx:latest"
             value={image}
@@ -310,7 +311,7 @@ export default function CustomAppModal({
             required
           />
           <Input
-            name='friendlyName'
+            name="friendlyName"
             label="Display Name"
             placeholder="My App"
             value={friendlyName}
@@ -322,18 +323,18 @@ export default function CustomAppModal({
         {/* Category + Icon */}
         <div className="grid grid-cols-2 gap-4 items-start">
           <Select
-            name='category'
-            label='Category'
-            helpText='Select the most relevant category for this app. This helps with visual organization and filtering.'
+            name="category"
+            label="Category"
+            helpText="Select the most relevant category for this app. This helps with visual organization and filtering."
             value={category}
             onChange={(newVal) => setCategory(newVal)}
             options={CATEGORY_OPTIONS}
           />
           <div className="flex items-end gap-2">
             <Select
-              name='icon'
-              label='Icon'
-              helpText='Pick an icon shown on the app card.'
+              name="icon"
+              label="Icon"
+              helpText="Pick an icon shown on the app card."
               value={icon}
               onChange={(newVal) => setIcon(newVal)}
               options={ICON_OPTIONS}
@@ -352,32 +353,36 @@ export default function CustomAppModal({
         <div>
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium">Port Mappings</label>
-            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addPort}>Add Port</StyledButton>
+            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addPort}>
+              Add Port
+            </StyledButton>
           </div>
           {ports.length === 0 && (
-            <p className="text-xs italic">No port mappings — the app won't be accessible from a browser.</p>
+            <p className="text-xs italic">
+              No port mappings — the app won't be accessible from a browser.
+            </p>
           )}
           <div className="space-y-2">
             {ports.map((p, idx) => (
               <div key={idx} className="flex items-center gap-2 w-full">
                 <Input
                   name={`containerPort${idx}`}
-                  label=''
+                  label=""
                   type="number"
                   placeholder="Container port"
                   value={p.container}
                   onChange={(e) => updatePort(idx, 'container', e.target.value)}
-                  className='w-full'
+                  className="w-full"
                 />
                 <span className="text-xs">→</span>
                 <Input
                   name={`hostPort${idx}`}
-                  label=''
+                  label=""
                   type="number"
                   placeholder="Host port (8600+)"
                   value={p.host}
                   onChange={(e) => updatePort(idx, 'host', e.target.value)}
-                  className='w-full'
+                  className="w-full"
                 />
                 <button
                   type="button"
@@ -389,7 +394,10 @@ export default function CustomAppModal({
               </div>
             ))}
           </div>
-          <p className="text-xs mt-2">Host ports should be in the 8600+ range. Custom apps get ports starting at {suggestedPort ?? 8600}.</p>
+          <p className="text-xs mt-2">
+            Host ports should be in the 8600+ range. Custom apps get ports starting at{' '}
+            {suggestedPort ?? 8600}.
+          </p>
           {checkingPreflight && (
             <p className="text-xs mt-1 italic text-text-muted">Checking port availability…</p>
           )}
@@ -399,7 +407,9 @@ export default function CustomAppModal({
         <div>
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium">Volume Mounts</label>
-            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addVolume}>Add Volume</StyledButton>
+            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addVolume}>
+              Add Volume
+            </StyledButton>
           </div>
           {volumes.length === 0 && (
             <p className="text-xs italic">No volumes — data won't persist across restarts.</p>
@@ -409,22 +419,22 @@ export default function CustomAppModal({
               <div key={idx} className="flex items-center gap-2">
                 <Input
                   name={`hostPath${idx}`}
-                  label=''
+                  label=""
                   type="text"
                   placeholder="Host path (absolute)"
                   value={v.host_path}
                   onChange={(e) => updateVolume(idx, 'host_path', e.target.value)}
-                  className='w-full'
+                  className="w-full"
                 />
                 <span className="text-xs">:</span>
                 <Input
                   name={`containerPath${idx}`}
-                  label=''
+                  label=""
                   type="text"
                   placeholder="Container path"
                   value={v.container_path}
                   onChange={(e) => updateVolume(idx, 'container_path', e.target.value)}
-                  className='w-full'
+                  className="w-full"
                 />
                 <button
                   type="button"
@@ -442,18 +452,20 @@ export default function CustomAppModal({
         <div>
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium">Environment Variables</label>
-            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addEnv}>Add Variable</StyledButton>
+            <StyledButton size="sm" variant="ghost" icon="IconPlus" onClick={addEnv}>
+              Add Variable
+            </StyledButton>
           </div>
           <div className="space-y-2">
             {envVars.map((e, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 <Input
                   name={`envVar${idx}`}
-                  label=''
+                  label=""
                   placeholder="KEY=value"
                   value={e.value}
                   onChange={(ev) => updateEnv(idx, ev.target.value)}
-                  className='w-full font-mono'
+                  className="w-full font-mono"
                 />
                 <button
                   type="button"
@@ -475,25 +487,28 @@ export default function CustomAppModal({
           <label className="text-sm font-medium">Resource Limits (optional)</label>
           <div className="grid grid-cols-2 gap-4 mt-1">
             <Input
-              name='memoryMb'
-              label=''
+              name="memoryMb"
+              label=""
               type="number"
               placeholder="Memory (MB) — default 1024"
               value={memoryMb}
               onChange={(e) => setMemoryMb(e.target.value)}
-              className='w-full'
+              className="w-full"
             />
             <Input
-              name='cpus'
-              label=''
+              name="cpus"
+              label=""
               type="number"
               placeholder="CPUs — default 1"
               value={cpus}
               onChange={(e) => setCpus(e.target.value)}
-              className='w-full'
+              className="w-full"
             />
           </div>
-          <p className="text-xs mt-1 italic">Caps prevent a runaway container from starving the host. Leave blank to use the defaults (1024 MB / 1 CPU).</p>
+          <p className="text-xs mt-1 italic">
+            Caps prevent a runaway container from starving the host. Leave blank to use the defaults
+            (1024 MB / 1 CPU).
+          </p>
         </div>
 
         {/* Hard blocks — must be resolved before installing */}
@@ -532,7 +547,8 @@ export default function CustomAppModal({
         )}
 
         <p className="text-sm">
-          Containers are created with <code className="font-mono">--restart=unless-stopped</code>. Data is not persisted unless you add volume mounts above.
+          Containers are created with <code className="font-mono">--restart=unless-stopped</code>.
+          Data is not persisted unless you add volume mounts above.
         </p>
       </div>
     </StyledModal>

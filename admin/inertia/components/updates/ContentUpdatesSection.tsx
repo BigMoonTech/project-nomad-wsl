@@ -55,7 +55,10 @@ export default function ContentUpdatesSection() {
         addNotification({ type: 'error', message: result?.error || 'Failed to start update' })
       }
     } catch {
-      addNotification({ type: 'error', message: `Failed to start update for ${update.resource_id}` })
+      addNotification({
+        type: 'error',
+        message: `Failed to start update for ${update.resource_id}`,
+      })
     } finally {
       setApplyingIds((prev) => {
         const next = new Set(prev)
@@ -80,7 +83,9 @@ export default function ContentUpdatesSection() {
           addNotification({ type: 'error', message: `${failed} update(s) could not be started` })
         }
         // Remove successful updates from the list
-        const successIds = new Set(result.results.filter((r) => r.success).map((r) => r.resource_id))
+        const successIds = new Set(
+          result.results.filter((r) => r.success).map((r) => r.resource_id)
+        )
         setCheckResult((prev) =>
           prev
             ? { ...prev, updates: prev.updates.filter((u) => !successIds.has(u.resource_id)) }
@@ -167,10 +172,11 @@ export default function ContentUpdatesSection() {
                   title: 'Type',
                   render: (record) => (
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${record.resource_type === 'zim'
-                        ? 'bg-blue-100 text-blue-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                        }`}
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        record.resource_type === 'zim'
+                          ? 'bg-blue-100 text-blue-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
                     >
                       {record.resource_type === 'zim' ? 'ZIM' : 'Map'}
                     </span>

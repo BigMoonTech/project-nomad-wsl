@@ -87,9 +87,8 @@ export default function GpuPassthroughAlert({
         cancelText="Cancel"
       >
         <p className="text-text-primary">
-          This will recreate the {assistantName} container with GPU support enabled. Your
-          downloaded models will be preserved. The service will be briefly unavailable during
-          reinstall.
+          This will recreate the {assistantName} container with GPU support enabled. Your downloaded
+          models will be preserved. The service will be briefly unavailable during reinstall.
         </p>
       </StyledModal>,
       'gpu-health-force-reinstall-modal'
@@ -187,8 +186,8 @@ function HsaOverrideModal({
     >
       <div className="space-y-4 text-text-primary">
         <p>
-          ROCm ships GPU kernels for a fixed list of AMD chips. Integrated Radeon GPUs outside
-          that list run on CPU unless ROCm treats them as a supported chip, set through
+          ROCm ships GPU kernels for a fixed list of AMD chips. Integrated Radeon GPUs outside that
+          list run on CPU unless ROCm treats them as a supported chip, set through
           HSA_OVERRIDE_GFX_VERSION.
         </p>
         <ul className="list-disc pl-5 space-y-1">

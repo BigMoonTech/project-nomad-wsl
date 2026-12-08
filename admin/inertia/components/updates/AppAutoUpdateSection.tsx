@@ -59,7 +59,8 @@ export default function AppAutoUpdateSection() {
 
             {status.apps.length === 0 ? (
               <p className="text-desert-stone-dark">
-                No apps are opted in yet. Enable auto-update on individual apps from the Supply Depot.
+                No apps are opted in yet. Enable auto-update on individual apps from the Supply
+                Depot.
               </p>
             ) : (
               <ul className="space-y-2">

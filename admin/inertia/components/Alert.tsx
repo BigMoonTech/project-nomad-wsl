@@ -74,7 +74,7 @@ export default function Alert({
                   ? 'border-desert-stone'
                   : type === 'info-inverted'
                     ? 'border-desert-tan'
-                  : ''
+                    : ''
         )
         return classNames(baseStyles, 'border-2 bg-desert-white shadow-md', ...variantStyles)
       case 'solid':
@@ -89,7 +89,7 @@ export default function Alert({
                   ? 'bg-desert-green text-white border border-desert-green-dark'
                   : type === 'info-inverted'
                     ? 'bg-desert-tan text-white border border-desert-tan-dark'
-                  : ''
+                    : ''
         )
         return classNames(baseStyles, 'shadow-lg', ...variantStyles)
       default:
@@ -103,8 +103,8 @@ export default function Alert({
                 : type === 'info'
                   ? 'bg-desert-green bg-opacity-20 border-desert-green-light'
                   : type === 'info-inverted'
-                  ? 'bg-desert-tan bg-opacity-20 border-desert-tan-light'
-                  : ''
+                    ? 'bg-desert-tan bg-opacity-20 border-desert-tan-light'
+                    : ''
         )
         return classNames(baseStyles, 'border-l-4 border-y border-r shadow-sm', ...variantStyles)
     }
@@ -169,11 +169,16 @@ export default function Alert({
     <div {...props} className={classNames(getVariantStyles(), 'p-5', props.className)} role="alert">
       <div className="flex gap-4 items-center">
         <div className="flex-shrink-0 mt-0.5">
-          <DynamicIcon icon={icon || getDefaultIcon()} className={classNames(getIconColor(), 'size-6')} />
+          <DynamicIcon
+            icon={icon || getDefaultIcon()}
+            className={classNames(getIconColor(), 'size-6')}
+          />
         </div>
 
         <div className="flex-1 min-w-0">
-          <h3 className={classNames('text-base font-semibold leading-tight', getTitleColor())}>{title}</h3>
+          <h3 className={classNames('text-base font-semibold leading-tight', getTitleColor())}>
+            {title}
+          </h3>
           {message && (
             <div className={classNames('mt-2 text-sm leading-relaxed', getMessageColor())}>
               <p>{message}</p>

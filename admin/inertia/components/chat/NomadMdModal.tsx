@@ -92,7 +92,11 @@ export default function NomadMdModal({ aiAssistantName, onClose }: NomadMdModalP
             <div className="py-16 text-center text-text-muted">Loading…</div>
           ) : (
             <div className="rounded-lg border border-border-subtle overflow-hidden h-[55vh]">
-              <MarkdownEditor initialValue={content} onChange={setContent} className="h-full text-sm" />
+              <MarkdownEditor
+                initialValue={content}
+                onChange={setContent}
+                className="h-full text-sm"
+              />
             </div>
           )}
           <p className="text-xs text-text-muted mt-3">

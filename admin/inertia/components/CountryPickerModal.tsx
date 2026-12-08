@@ -11,12 +11,7 @@ import {
   EXTRACT_MAX_ZOOM,
   EXTRACT_MIN_ZOOM,
 } from '../../constants/map_regions'
-import type {
-  Country,
-  CountryCode,
-  CountryGroup,
-  MapExtractPreflight,
-} from '../../types/maps'
+import type { Country, CountryCode, CountryGroup, MapExtractPreflight } from '../../types/maps'
 
 export type CountryPickerModalProps = Omit<
   StyledModalProps,
@@ -239,14 +234,11 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
 
         {groups.length > 0 && (
           <div>
-            <p className="text-xs uppercase tracking-wide text-text-muted mb-2">
-              Quick picks
-            </p>
+            <p className="text-xs uppercase tracking-wide text-text-muted mb-2">Quick picks</p>
             <div className="flex flex-wrap gap-2">
               {groups.map((group) => {
                 const allIn =
-                  group.countries.length > 0 &&
-                  group.countries.every((c) => selected.has(c))
+                  group.countries.length > 0 && group.countries.every((c) => selected.has(c))
                 return (
                   <button
                     key={group.id}
@@ -260,8 +252,7 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
                     )}
                   >
                     {allIn && <IconCheck className="inline w-3 h-3 mr-1" />}
-                    {group.name}{' '}
-                    <span className="opacity-60">({group.countries.length})</span>
+                    {group.name} <span className="opacity-60">({group.countries.length})</span>
                   </button>
                 )
               })}
@@ -319,9 +310,7 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
                               Installed
                             </span>
                           )}
-                          <span className="text-xs font-mono text-text-muted">
-                            {country.code}
-                          </span>
+                          <span className="text-xs font-mono text-text-muted">{country.code}</span>
                         </button>
                       </li>
                     )
@@ -377,8 +366,8 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
             <span>z{EXTRACT_MAX_ZOOM} (street)</span>
           </div>
           <p className="text-xs text-text-muted mt-2">
-            Lower zoom = smaller file, less detail. Zoom 15 shows individual streets;
-            zoom 10 shows city-level detail.
+            Lower zoom = smaller file, less detail. Zoom 15 shows individual streets; zoom 10 shows
+            city-level detail.
           </p>
         </div>
 
@@ -390,7 +379,6 @@ const CountryPickerModal: React.FC<CountryPickerModalProps> = ({
             hasSelection={selected.size > 0}
           />
         </div>
-
       </div>
     </StyledModal>
   )

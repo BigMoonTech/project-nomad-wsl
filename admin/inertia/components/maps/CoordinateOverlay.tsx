@@ -5,12 +5,7 @@ type CoordinateOverlayProps = {
   y: number
 }
 
-export default function CoordinateOverlay({
-  latitude,
-  longitude,
-  x,
-  y,
-}: CoordinateOverlayProps) {
+export default function CoordinateOverlay({ latitude, longitude, x, y }: CoordinateOverlayProps) {
   return (
     <div
       className="pointer-events-none absolute z-[9999] -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-2 py-1 font-mono text-[11px] text-white"

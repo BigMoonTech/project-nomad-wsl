@@ -19,7 +19,12 @@ export interface CreatorPackCardProps {
   onUninstall?: (pack: CreatorPackWithStatus) => void
 }
 
-const CreatorPackCard: React.FC<CreatorPackCardProps> = ({ pack, selected, onClick, onUninstall }) => {
+const CreatorPackCard: React.FC<CreatorPackCardProps> = ({
+  pack,
+  selected,
+  onClick,
+  onUninstall,
+}) => {
   const isInstalled = pack.status === 'installed'
   const isDownloading = pack.status === 'downloading'
   const hasUpdate = !!pack.available_update_version

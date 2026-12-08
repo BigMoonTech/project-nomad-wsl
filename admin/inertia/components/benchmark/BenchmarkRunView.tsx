@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconCpu, IconServer, IconRobot, IconTemperature, IconDatabase, IconChartBar } from '@tabler/icons-react'
+import {
+  IconCpu,
+  IconServer,
+  IconRobot,
+  IconTemperature,
+  IconDatabase,
+  IconChartBar,
+} from '@tabler/icons-react'
 import StageRail from './StageRail'
 import CoreGrid from './CoreGrid'
 import Sparkline from './Sparkline'
@@ -15,20 +22,28 @@ function formatElapsed(ms: number): string {
 
 function StageHero({ run }: { run: BenchmarkRunHook }) {
   const status = run.status
-  const heroCard = 'bg-desert-white rounded-lg p-6 border border-desert-stone-light h-full min-h-[240px] flex flex-col'
-  const title = 'text-sm font-semibold text-desert-green uppercase tracking-wide mb-4 flex items-center gap-2'
+  const heroCard =
+    'bg-desert-white rounded-lg p-6 border border-desert-stone-light h-full min-h-[240px] flex flex-col'
+  const title =
+    'text-sm font-semibold text-desert-green uppercase tracking-wide mb-4 flex items-center gap-2'
 
   if (status === 'running_ai') {
     return (
       <div className={heroCard}>
-        <div className={title}><IconRobot className="w-4 h-4" /> AI Inference</div>
+        <div className={title}>
+          <IconRobot className="w-4 h-4" /> AI Inference
+        </div>
         <div className="flex-1 flex flex-col justify-center gap-4">
           <LiveReadout
             value={run.aiTokensPerSec}
             unit="tok/s"
             label="Tokens per Second"
             size="lg"
-            sub={run.aiTtftMs !== null ? `First token in ${Math.round(run.aiTtftMs)} ms` : 'Waiting for first token...'}
+            sub={
+              run.aiTtftMs !== null
+                ? `First token in ${Math.round(run.aiTtftMs)} ms`
+                : 'Waiting for first token...'
+            }
           />
           <div className="text-desert-green">
             <Sparkline data={run.aiTokHistory} height={64} />
@@ -64,7 +79,9 @@ function StageHero({ run }: { run: BenchmarkRunHook }) {
     const hasInTest = run.diskMibs !== null
     return (
       <div className={heroCard}>
-        <div className={title}><IconServer className="w-4 h-4" /> {isRead ? 'Disk Read' : 'Disk Write'}</div>
+        <div className={title}>
+          <IconServer className="w-4 h-4" /> {isRead ? 'Disk Read' : 'Disk Write'}
+        </div>
         <div className="flex-1 flex flex-col justify-center gap-4">
           <LiveReadout
             value={hasInTest ? run.diskMibs : isRead ? run.diskReadMbs : run.diskWriteMbs}
@@ -74,7 +91,13 @@ function StageHero({ run }: { run: BenchmarkRunHook }) {
           />
           <div className="text-desert-olive">
             <Sparkline
-              data={hasInTest ? run.diskMibsHistory : isRead ? run.diskReadHistory : run.diskWriteHistory}
+              data={
+                hasInTest
+                  ? run.diskMibsHistory
+                  : isRead
+                    ? run.diskReadHistory
+                    : run.diskWriteHistory
+              }
               height={64}
             />
           </div>
@@ -86,7 +109,9 @@ function StageHero({ run }: { run: BenchmarkRunHook }) {
   if (status === 'calculating_score') {
     return (
       <div className={heroCard}>
-        <div className={title}><IconChartBar className="w-4 h-4" /> Compiling Report</div>
+        <div className={title}>
+          <IconChartBar className="w-4 h-4" /> Compiling Report
+        </div>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex items-center gap-3 text-desert-green">
             <div className="animate-spin h-6 w-6 border-2 border-desert-green border-t-transparent rounded-full" />
@@ -100,7 +125,9 @@ function StageHero({ run }: { run: BenchmarkRunHook }) {
   if (status === 'detecting_hardware' || status === 'starting' || status === null) {
     return (
       <div className={heroCard}>
-        <div className={title}><IconCpu className="w-4 h-4" /> Identifying Hardware</div>
+        <div className={title}>
+          <IconCpu className="w-4 h-4" /> Identifying Hardware
+        </div>
         <div className="flex-1 flex items-center justify-center">
           <div className="flex items-center gap-3 text-desert-stone-dark">
             <div className="animate-spin h-6 w-6 border-2 border-desert-green border-t-transparent rounded-full" />
@@ -115,7 +142,8 @@ function StageHero({ run }: { run: BenchmarkRunHook }) {
   return (
     <div className={heroCard}>
       <div className={title}>
-        <IconCpu className="w-4 h-4" /> {status === 'running_memory' ? 'Memory Throughput' : 'CPU Load'}
+        <IconCpu className="w-4 h-4" />{' '}
+        {status === 'running_memory' ? 'Memory Throughput' : 'CPU Load'}
       </div>
       <div className="flex-1 flex flex-col justify-center">
         <CoreGrid loads={run.perCore} />

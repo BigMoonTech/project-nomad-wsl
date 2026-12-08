@@ -10,7 +10,7 @@ interface ChatModalProps {
 
 export default function ChatModal({ open, onClose }: ChatModalProps) {
   const settings = useSystemSetting({
-    key: "chat.suggestionsEnabled"
+    key: 'chat.suggestionsEnabled',
   })
 
   return (
@@ -25,7 +25,12 @@ export default function ChatModal({ open, onClose }: ChatModalProps) {
           transition
           className="relative bg-surface-primary rounded-xl shadow-2xl w-full max-w-7xl h-[85vh] flex overflow-hidden transition-all data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-300 data-[leave]:duration-200 data-[enter]:ease-out data-[leave]:ease-in"
         >
-          <Chat enabled={open} isInModal onClose={onClose} suggestionsEnabled={parseBoolean(settings.data?.value)} />
+          <Chat
+            enabled={open}
+            isInModal
+            onClose={onClose}
+            suggestionsEnabled={parseBoolean(settings.data?.value)}
+          />
         </DialogPanel>
       </div>
     </Dialog>

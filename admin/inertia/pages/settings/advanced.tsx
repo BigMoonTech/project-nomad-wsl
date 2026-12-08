@@ -81,8 +81,8 @@ export default function AdvancedPage(props: {
           <div className="bg-surface-primary rounded-lg border-2 border-border-subtle p-6">
             <p className="text-sm text-text-secondary mb-4">
               NOMAD periodically checks whether it can reach the internet. By default it probes
-              Cloudflare's utility endpoint with a few fallbacks. Set a custom endpoint below if your
-              network blocks the defaults. Leave blank to use the built-in defaults.
+              Cloudflare's utility endpoint with a few fallbacks. Set a custom endpoint below if
+              your network blocks the defaults. Leave blank to use the built-in defaults.
             </p>
 
             {internetStatusTestUrlEnvOverride && (

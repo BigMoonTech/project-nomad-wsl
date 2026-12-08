@@ -4,7 +4,13 @@ import StyledButton from '~/components/StyledButton'
 import StyledSectionHeader from '~/components/StyledSectionHeader'
 import Alert from '~/components/Alert'
 import { useEffect, useRef, useState } from 'react'
-import { IconAlertCircle, IconArrowBigUpLines, IconCheck, IconCircleCheck, IconReload } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconArrowBigUpLines,
+  IconCheck,
+  IconCircleCheck,
+  IconReload,
+} from '@tabler/icons-react'
 import { SystemUpdateStatus } from '../../../types/system'
 import api from '~/lib/api'
 import Input from '~/components/inputs/Input'
@@ -60,10 +66,11 @@ export default function SystemUpdatePage(props: { system: Props }) {
   const seenAdvancedStageRef = useRef(false)
 
   const earlyAccessSetting = useSystemSetting({
-    key: 'system.earlyAccess', initialData: {
+    key: 'system.earlyAccess',
+    initialData: {
       key: 'system.earlyAccess',
       value: props.system.earlyAccess,
-    }
+    },
   })
 
   useEffect(() => {
@@ -205,7 +212,10 @@ export default function SystemUpdatePage(props: { system: Props }) {
     },
     onError: (error) => {
       console.error('Error updating setting:', error)
-      addNotification({ message: 'There was an error updating the setting. Please try again.', type: 'error' })
+      addNotification({
+        message: 'There was an error updating the setting. Please try again.',
+        type: 'error',
+      })
     },
   })
 
@@ -214,7 +224,10 @@ export default function SystemUpdatePage(props: { system: Props }) {
     mutationFn: (email: string) => api.subscribeToReleaseNotes(email),
     onSuccess: (data) => {
       if (data && data.success) {
-        addNotification({ type: 'success', message: 'Subscribed to the upstream Project NOMAD newsletter.' })
+        addNotification({
+          type: 'success',
+          message: 'Subscribed to the upstream Project NOMAD newsletter.',
+        })
         setEmail('')
       } else {
         addNotification({
@@ -239,8 +252,7 @@ export default function SystemUpdatePage(props: { system: Props }) {
           <div className="mb-8">
             <h1 className="text-4xl font-bold text-desert-green mb-2">System Update</h1>
             <p className="text-desert-stone-dark">
-              Keep your Project NOMAD instance up to date with the latest features and
-              improvements.
+              Keep your Project NOMAD instance up to date with the latest features and improvements.
             </p>
           </div>
 
@@ -457,16 +469,28 @@ export default function SystemUpdatePage(props: { system: Props }) {
           <ContentAutoUpdateSection />
           <ContentUpdatesSection />
           <div className="bg-surface-primary rounded-lg border shadow-md p-8 mt-12">
-            <h2 className="text-lg font-bold text-desert-green">BigMoonTech fork release notifications</h2>
+            <h2 className="text-lg font-bold text-desert-green">
+              BigMoonTech fork release notifications
+            </h2>
             <p className="mt-2 text-desert-stone-dark">
               For updates to this Windows, Linux and DGX Spark fork,{' '}
-              <a href="https://github.com/BigMoonTech/project-nomad-wsl" target="_blank" rel="noreferrer" className="underline">
+              <a
+                href="https://github.com/BigMoonTech/project-nomad-wsl"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
                 open the repository on GitHub
               </a>{' '}
               and choose Watch → Custom → Releases. GitHub manages notifications using your account
               settings. No email address is sent to BigMoonTech from this page.
             </p>
-            <a href="https://github.com/BigMoonTech/project-nomad-wsl/releases" target="_blank" rel="noreferrer" className="inline-block underline mt-3">
+            <a
+              href="https://github.com/BigMoonTech/project-nomad-wsl/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block underline mt-3"
+            >
               View fork releases
             </a>
           </div>
@@ -544,7 +568,7 @@ export default function SystemUpdatePage(props: { system: Props }) {
             </div>
           )}
         </main>
-      </div >
-    </SettingsLayout >
+      </div>
+    </SettingsLayout>
   )
 }

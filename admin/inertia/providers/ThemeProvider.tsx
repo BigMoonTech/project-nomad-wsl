@@ -15,11 +15,7 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const themeState = useTheme()
-  return (
-    <ThemeContext.Provider value={themeState}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={themeState}>{children}</ThemeContext.Provider>
 }
 
 export function useThemeContext() {

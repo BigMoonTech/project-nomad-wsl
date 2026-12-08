@@ -14,9 +14,7 @@ interface Props {
 
 /** Title-case an UPPERCASE ingredient string (IBUPROFEN → Ibuprofen). */
 function titleCase(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/\b([a-z])/g, (m) => m.toUpperCase())
+  return s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase())
 }
 
 /**

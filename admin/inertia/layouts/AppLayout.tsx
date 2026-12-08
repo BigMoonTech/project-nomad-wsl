@@ -25,19 +25,18 @@ export default function AppLayout({
 
   return (
     <div className="min-h-screen flex flex-col">
-      {
-        window.location.pathname !== '/home' && (
-          <Link
-            href="/home"
-            className={classNames(
-              'absolute left-4 flex items-center',
-              compact ? 'top-4' : 'top-60 md:top-48'
-            )}
-          >
-            <IconArrowLeft className="mr-2" size={24} />
-            <p className="text-lg text-text-secondary">Back to Home</p>
-          </Link>
-        )}
+      {window.location.pathname !== '/home' && (
+        <Link
+          href="/home"
+          className={classNames(
+            'absolute left-4 flex items-center',
+            compact ? 'top-4' : 'top-60 md:top-48'
+          )}
+        >
+          <IconArrowLeft className="mr-2" size={24} />
+          <p className="text-lg text-text-secondary">Back to Home</p>
+        </Link>
+      )}
       <div
         className={classNames(
           'flex cursor-pointer items-center justify-center',
@@ -51,19 +50,17 @@ export default function AppLayout({
           className={compact ? 'h-12 w-12 object-contain' : 'h-40 w-40 object-contain'}
         />
         <h1
-          className={classNames(
-            'font-bold text-desert-green',
-            compact ? 'text-2xl' : 'text-5xl'
-          )}
+          className={classNames('font-bold text-desert-green', compact ? 'text-2xl' : 'text-5xl')}
         >
           Command Center
         </h1>
       </div>
-      <hr className={
-        classNames(
-          "text-desert-green font-semibold h-[1.5px] bg-desert-green border-none",
-          !compact && window.location.pathname !== '/home' ? "mt-12 md:mt-0" : "mt-0"
-        )} />
+      <hr
+        className={classNames(
+          'text-desert-green font-semibold h-[1.5px] bg-desert-green border-none',
+          !compact && window.location.pathname !== '/home' ? 'mt-12 md:mt-0' : 'mt-0'
+        )}
+      />
       <div className="flex-1 w-full bg-desert">{children}</div>
       <Footer />
 

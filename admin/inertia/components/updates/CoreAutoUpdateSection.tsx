@@ -82,7 +82,10 @@ export default function CoreAutoUpdateSection() {
           <Alert
             type="warning"
             title="Automatic Core Updates Disabled"
-            message={status?.autoDisabledReason || 'Automatic core updates were disabled after repeated failures.'}
+            message={
+              status?.autoDisabledReason ||
+              'Automatic core updates were disabled after repeated failures.'
+            }
             variant="bordered"
             className="mb-4"
           />
@@ -140,12 +143,7 @@ export default function CoreAutoUpdateSection() {
         </div>
 
         <div className="mt-4 flex justify-end">
-          <StyledButton
-            variant="primary"
-            size="sm"
-            onClick={handleSaveWindow}
-            disabled={!enabled}
-          >
+          <StyledButton variant="primary" size="sm" onClick={handleSaveWindow} disabled={!enabled}>
             Save Schedule
           </StyledButton>
         </div>

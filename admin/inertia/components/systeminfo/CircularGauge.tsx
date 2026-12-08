@@ -37,21 +37,21 @@ export default function CircularGauge({
   // Size configs: container size must match SVG size (2 * (radius + strokeWidth))
   const sizes = {
     sm: {
-      container: 'w-28 h-28',  // 112px = 2 * (48 + 8)
+      container: 'w-28 h-28', // 112px = 2 * (48 + 8)
       strokeWidth: 8,
       radius: 48,
       fontSize: 'text-xl',
       labelSize: 'text-xs',
     },
     md: {
-      container: 'w-[140px] h-[140px]',  // 140px = 2 * (60 + 10)
+      container: 'w-[140px] h-[140px]', // 140px = 2 * (60 + 10)
       strokeWidth: 10,
       radius: 60,
       fontSize: 'text-2xl',
       labelSize: 'text-sm',
     },
     lg: {
-      container: 'w-[244px] h-[244px]',  // 244px = 2 * (110 + 12)
+      container: 'w-[244px] h-[244px]', // 244px = 2 * (110 + 12)
       strokeWidth: 12,
       radius: 110,
       fontSize: 'text-4xl',

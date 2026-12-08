@@ -32,23 +32,19 @@ const getContrastingIconColor = (backgroundColor: string) => {
   const g = parseInt(hex.slice(2, 4), 16) / 255
   const b = parseInt(hex.slice(4, 6), 16) / 255
 
-  const luminance =
-    0.2126 * r +
-    0.7152 * g +
-    0.0722 * b
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
 
   return luminance > 0.55 ? '#111827' : '#ffffff'
 }
 
-
 export default function MarkerPin({
-                                    color = 'orange',
-                                    customColor,
-                                    icon,
-                                    iconColor,
-                                    visible = true,
-                                    active = false,
-                                  }: MarkerPinProps) {
+  color = 'orange',
+  customColor,
+  icon,
+  iconColor,
+  visible = true,
+  active = false,
+}: MarkerPinProps) {
   if (!visible) return null
 
   const resolvedColor = resolvePinColor(color, customColor)

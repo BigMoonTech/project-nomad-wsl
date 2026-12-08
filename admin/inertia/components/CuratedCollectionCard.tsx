@@ -6,11 +6,15 @@ import { IconCircleCheck } from '@tabler/icons-react'
 
 export interface CuratedCollectionCardProps {
   collection: CollectionWithStatus
-  onClick?: (collection: CollectionWithStatus) => void;
+  onClick?: (collection: CollectionWithStatus) => void
   size?: 'small' | 'large'
 }
 
-const CuratedCollectionCard: React.FC<CuratedCollectionCardProps> = ({ collection, onClick, size = 'small' }) => {
+const CuratedCollectionCard: React.FC<CuratedCollectionCardProps> = ({
+  collection,
+  onClick,
+  size = 'small',
+}) => {
   const totalSizeBytes = collection.resources?.reduce(
     (acc, resource) => acc + resource.size_mb * 1024 * 1024,
     0

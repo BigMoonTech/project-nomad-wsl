@@ -17,7 +17,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category, selectedTier, onC
 
     // Add included tier sizes recursively
     if (tier.includesTier) {
-      const includedTier = allTiers.find(t => t.slug === tier.includesTier)
+      const includedTier = allTiers.find((t) => t.slug === tier.includesTier)
       if (includedTier) {
         total += getTierTotalSize(includedTier, allTiers)
       }
@@ -36,12 +36,14 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category, selectedTier, onC
   //      the card shows the user's intent immediately after Submit, before
   //      any single file has finished downloading
   //   3. installedTierSlug — fully on disk
-  const downloadingTier = !selectedTier && category.downloadingTierSlug
-    ? category.tiers.find((t) => t.slug === category.downloadingTierSlug)
-    : null
-  const installedTier = !selectedTier && !downloadingTier && category.installedTierSlug
-    ? category.tiers.find((t) => t.slug === category.installedTierSlug)
-    : null
+  const downloadingTier =
+    !selectedTier && category.downloadingTierSlug
+      ? category.tiers.find((t) => t.slug === category.downloadingTierSlug)
+      : null
+  const installedTier =
+    !selectedTier && !downloadingTier && category.installedTierSlug
+      ? category.tiers.find((t) => t.slug === category.installedTierSlug)
+      : null
   const badgeTier = selectedTier || downloadingTier || installedTier
   const badgeStatus: 'selected' | 'downloading' | 'installed' | null = selectedTier
     ? 'selected'
@@ -90,9 +92,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category, selectedTier, onC
       <div className="mt-4 pt-4 border-t border-white/20">
         <p className="text-sm text-gray-300 mb-2">
           {category.tiers.length} tiers available
-          {!highlightedTierSlug && (
-            <span className="text-gray-400"> - Click to choose</span>
-          )}
+          {!highlightedTierSlug && <span className="text-gray-400"> - Click to choose</span>}
         </p>
         <div className="flex flex-wrap gap-2">
           {category.tiers.map((tier) => {
@@ -102,9 +102,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({ category, selectedTier, onC
                 key={tier.slug}
                 className={classNames(
                   'text-xs px-2 py-1 rounded',
-                  isInstalled
-                    ? 'bg-lime-500/30 text-lime-200'
-                    : 'bg-white/10 text-gray-300',
+                  isInstalled ? 'bg-lime-500/30 text-lime-200' : 'bg-white/10 text-gray-300',
                   selectedTier?.slug === tier.slug && 'ring-2 ring-lime-400'
                 )}
               >

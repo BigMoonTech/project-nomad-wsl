@@ -13,7 +13,14 @@ interface StageRailProps {
 
 type NodeState = 'pending' | 'active' | 'complete' | 'error'
 
-export default function StageRail({ stages, stageIndex, status, progressPercent, message, elapsedLabel }: StageRailProps) {
+export default function StageRail({
+  stages,
+  stageIndex,
+  status,
+  progressPercent,
+  message,
+  elapsedLabel,
+}: StageRailProps) {
   const done = status === 'completed'
   const pct = done ? 100 : Math.min(100, Math.max(0, progressPercent))
 
@@ -53,7 +60,9 @@ export default function StageRail({ stages, stageIndex, status, progressPercent,
                   <span
                     className={classNames(
                       'text-[11px] leading-tight text-center',
-                      state === 'active' ? 'text-desert-green font-semibold' : 'text-desert-stone-dark'
+                      state === 'active'
+                        ? 'text-desert-green font-semibold'
+                        : 'text-desert-stone-dark'
                     )}
                   >
                     {stage.label}

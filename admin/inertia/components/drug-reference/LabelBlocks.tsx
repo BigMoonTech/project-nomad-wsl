@@ -1,4 +1,8 @@
-import { parseLabelSection, isLabelSectionHeader, type LabelBlock } from '../../../util/drug_interactions'
+import {
+  parseLabelSection,
+  isLabelSectionHeader,
+  type LabelBlock,
+} from '../../../util/drug_interactions'
 
 /**
  * Renders flattened FDA label section text as readable blocks: bullet lists, the

@@ -93,7 +93,10 @@ export default function ChatInterface({
 
     const availableSlots = MAX_VISION_IMAGES - images.length
     if (availableSlots <= 0) {
-      addNotification({ type: 'error', message: `You can attach up to ${MAX_VISION_IMAGES} images.` })
+      addNotification({
+        type: 'error',
+        message: `You can attach up to ${MAX_VISION_IMAGES} images.`,
+      })
       return
     }
 
@@ -244,7 +247,11 @@ export default function ChatInterface({
                 key={image.id}
                 className="relative h-20 w-20 overflow-hidden rounded-lg border border-border-default bg-surface-secondary"
               >
-                <img src={image.previewUrl} alt={image.name} className="h-full w-full object-cover" />
+                <img
+                  src={image.previewUrl}
+                  alt={image.name}
+                  className="h-full w-full object-cover"
+                />
                 <button
                   type="button"
                   onClick={() => removeImage(image)}
@@ -292,9 +299,7 @@ export default function ChatInterface({
               <InfoTooltip
                 position="top"
                 align="left"
-                text={
-                  visionAttachmentGuidance(visionCapability)
-                }
+                text={visionAttachmentGuidance(visionCapability)}
               />
             )}
           </div>

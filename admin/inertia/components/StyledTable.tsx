@@ -86,7 +86,7 @@ function StyledTable<T extends { [key: string]: any }>({
       {...containerProps}
     >
       <table className="min-w-full overflow-auto" {...restTableProps}>
-        <thead className='border-b border-border-subtle '>
+        <thead className="border-b border-border-subtle ">
           <tr>
             {expandable && (
               <th
@@ -123,7 +123,9 @@ function StyledTable<T extends { [key: string]: any }>({
                       ...tableRowStyle,
                       height: 'height' in record ? record.height : 'auto',
                       transform:
-                        'translateY' in record ? 'translateY(' + record.transformY + 'px)' : undefined,
+                        'translateY' in record
+                          ? 'translateY(' + record.transformY + 'px)'
+                          : undefined,
                     }}
                     className={classNames(
                       rowLines ? 'border-b border-border-subtle' : '',
@@ -189,7 +191,10 @@ function StyledTable<T extends { [key: string]: any }>({
             })}
           {!loading && data.length === 0 && (
             <tr>
-              <td colSpan={columns.length + (expandable ? 1 : 0)} className="!text-center py-8 text-text-muted">
+              <td
+                colSpan={columns.length + (expandable ? 1 : 0)}
+                className="!text-center py-8 text-text-muted"
+              >
                 {noDataText}
               </td>
             </tr>

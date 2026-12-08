@@ -29,7 +29,19 @@ export default function ModelsPage(props: {
   models: {
     availableModels: NomadOllamaModel[]
     installedModels: NomadInstalledModel[]
-    settings: { chatSuggestionsEnabled: boolean; aiAssistantCustomName: string; remoteOllamaUrl: string; ollamaFlashAttention: boolean; autoThinking: boolean; tasksModel: string; ragEnabled: boolean; contextWindow: string; minRelevance: number; relevanceCheck: boolean; responseStyle: string }
+    settings: {
+      chatSuggestionsEnabled: boolean
+      aiAssistantCustomName: string
+      remoteOllamaUrl: string
+      ollamaFlashAttention: boolean
+      autoThinking: boolean
+      tasksModel: string
+      ragEnabled: boolean
+      contextWindow: string
+      minRelevance: number
+      relevanceCheck: boolean
+      responseStyle: string
+    }
     /** Effective window per installed model, as resolved by ContextWindowService. */
     resolvedContextWindows?: Record<string, number>
   }
@@ -72,7 +84,8 @@ export default function ModelsPage(props: {
         router.reload()
       }
     } catch (error: any) {
-      const msg = error?.response?.data?.message || error?.message || 'Failed to configure remote Ollama.'
+      const msg =
+        error?.response?.data?.message || error?.message || 'Failed to configure remote Ollama.'
       setRemoteOllamaError(msg)
     } finally {
       setRemoteOllamaSaving(false)
@@ -107,7 +120,11 @@ export default function ModelsPage(props: {
   const forceRefreshRef = useRef(false)
   const [isForceRefreshing, setIsForceRefreshing] = useState(false)
 
-  const { data: availableModelData, isFetching, refetch } = useQuery({
+  const {
+    data: availableModelData,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['ollama', 'availableModels', query, limit],
     queryFn: async () => {
       const force = forceRefreshRef.current
@@ -343,7 +360,7 @@ export default function ModelsPage(props: {
               <Input
                 name="aiAssistantCustomName"
                 label="Assistant Name"
-                helpText='Give your AI assistant a custom name that will be used in the chat interface and other areas of the application.'
+                helpText="Give your AI assistant a custom name that will be used in the chat interface and other areas of the application."
                 placeholder="AI Assistant"
                 value={aiAssistantCustomName}
                 onChange={(e) => setAiAssistantCustomName(e.target.value)}
@@ -481,8 +498,9 @@ export default function ModelsPage(props: {
           <StyledSectionHeader title="Remote Connection" className="mt-8 mb-4" />
           <div className="bg-surface-primary rounded-lg border-2 border-border-subtle p-6">
             <p className="text-sm text-text-secondary mb-4">
-              Connect to any OpenAI-compatible API server — Ollama, LM Studio, llama.cpp, and others are all supported.
-              For remote Ollama instances, the host must be started with <code className="bg-surface-secondary px-1 rounded">OLLAMA_HOST=0.0.0.0</code>.
+              Connect to any OpenAI-compatible API server — Ollama, LM Studio, llama.cpp, and others
+              are all supported. For remote Ollama instances, the host must be started with{' '}
+              <code className="bg-surface-secondary px-1 rounded">OLLAMA_HOST=0.0.0.0</code>.
             </p>
             <div className="flex items-end gap-3">
               <div className="flex-1">
@@ -551,7 +569,7 @@ export default function ModelsPage(props: {
               onClick={handleForceRefresh}
               icon="IconRefresh"
               loading={isForceRefreshing}
-              className='mt-1'
+              className="mt-1"
             >
               Refresh Models
             </StyledButton>
@@ -622,7 +640,9 @@ export default function ModelsPage(props: {
                                 </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <span className="text-sm text-text-secondary">{tag.input || 'N/A'}</span>
+                                <span className="text-sm text-text-secondary">
+                                  {tag.input || 'N/A'}
+                                </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <span className="text-sm text-text-secondary">
@@ -630,7 +650,9 @@ export default function ModelsPage(props: {
                                 </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <span className="text-sm text-text-secondary">{tag.size || 'N/A'}</span>
+                                <span className="text-sm text-text-secondary">
+                                  {tag.size || 'N/A'}
+                                </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <StyledButton

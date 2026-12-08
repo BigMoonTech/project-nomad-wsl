@@ -14,7 +14,9 @@ export default function ChatMessageBubble({ message, onContinue }: ChatMessageBu
     <div
       className={classNames(
         'max-w-[70%] rounded-lg px-4 py-3',
-        message.role === 'user' ? 'bg-desert-green text-white' : 'bg-surface-secondary text-text-primary'
+        message.role === 'user'
+          ? 'bg-desert-green text-white'
+          : 'bg-surface-secondary text-text-primary'
       )}
     >
       {message.images && message.images.length > 0 && (

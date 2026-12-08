@@ -20,7 +20,13 @@ const DynamicIcon: React.FC<DynamicIconProps> = ({ icon, className, stroke, onCl
     return null
   }
 
-  return <Icon className={classNames('h-5 w-5', className)} strokeWidth={stroke ?? 2} onClick={onClick} />
+  return (
+    <Icon
+      className={classNames('h-5 w-5', className)}
+      strokeWidth={stroke ?? 2}
+      onClick={onClick}
+    />
+  )
 }
 
 export default DynamicIcon

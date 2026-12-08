@@ -57,10 +57,10 @@ export default function Maps(props: {
   const alertMessage = !props.maps.baseAssetsExist
     ? 'The base map assets have not been installed. Please download them first to enable map functionality.'
     : !props.maps.worldBasemapExists
-    ? 'The world base map has not been downloaded yet, so the map may appear blank outside downloaded regions. Connect this NOMAD to the internet and download it (~15 MB) from Map Settings.'
-    : props.maps.regionFiles.length === 0
-    ? 'No map regions have been downloaded yet. Please download some regions to enable map functionality.'
-    : null
+      ? 'The world base map has not been downloaded yet, so the map may appear blank outside downloaded regions. Connect this NOMAD to the internet and download it (~15 MB) from Map Settings.'
+      : props.maps.regionFiles.length === 0
+        ? 'No map regions have been downloaded yet. Please download some regions to enable map functionality.'
+        : null
 
   return (
     <MapsLayout>
@@ -96,7 +96,7 @@ export default function Maps(props: {
               className="rounded border border-border-default bg-surface-primary p-2 text-text-secondary hover:bg-surface-secondary"
               title="Fly to coordinates"
             >
-              <IconPlaneTilt size={18}/>
+              <IconPlaneTilt size={18} />
             </button>
 
             <button
@@ -105,7 +105,7 @@ export default function Maps(props: {
               className="rounded border border-border-default bg-surface-primary p-2 text-text-secondary hover:bg-surface-secondary"
               title="Add marker at coordinates"
             >
-              <IconMapPin size={18}/>
+              <IconMapPin size={18} />
             </button>
 
             <button
@@ -118,7 +118,7 @@ export default function Maps(props: {
               }`}
               title={showCoordinatesEnabled ? 'Hide coordinates' : 'Show coordinates'}
             >
-              <IconCrosshair size={18}/>
+              <IconCrosshair size={18} />
             </button>
 
             <Link href="/settings/maps" className="mr-4">

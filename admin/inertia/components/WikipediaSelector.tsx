@@ -78,7 +78,8 @@ const WikipediaSelector: React.FC<WikipediaSelectorProps> = ({
             currentSelection?.optionId === option.id && currentSelection?.status === 'downloading'
           const isCurrentFailed =
             currentSelection?.optionId === option.id && currentSelection?.status === 'failed'
-          const isPending = selectedOptionId === option.id && selectedOptionId !== currentSelection?.optionId
+          const isPending =
+            selectedOptionId === option.id && selectedOptionId !== currentSelection?.optionId
 
           return (
             <div
@@ -144,10 +145,14 @@ const WikipediaSelector: React.FC<WikipediaSelectorProps> = ({
                   <span
                     className={classNames(
                       'text-sm font-medium px-2 py-1 rounded',
-                      option.size_mb === 0 ? 'bg-surface-secondary text-text-muted' : 'bg-surface-secondary text-text-secondary'
+                      option.size_mb === 0
+                        ? 'bg-surface-secondary text-text-muted'
+                        : 'bg-surface-secondary text-text-secondary'
                     )}
                   >
-                    {option.size_mb === 0 ? 'No download' : formatBytes(option.size_mb * 1024 * 1024, 1)}
+                    {option.size_mb === 0
+                      ? 'No download'
+                      : formatBytes(option.size_mb * 1024 * 1024, 1)}
                   </span>
                 </div>
               </div>
@@ -157,19 +162,21 @@ const WikipediaSelector: React.FC<WikipediaSelectorProps> = ({
       </div>
 
       {/* Submit button for Content Explorer mode */}
-      {showSubmitButton && selectedOptionId && (selectedOptionId !== currentSelection?.optionId || isFailed) && (
-        <div className="mt-4 flex justify-end">
-          <StyledButton
-            variant="primary"
-            onClick={onSubmit}
-            disabled={isSubmitting || disabled}
-            loading={isSubmitting}
-            icon="IconDownload"
-          >
-            {selectedOptionId === 'none' ? 'Remove Wikipedia' : 'Download Selected'}
-          </StyledButton>
-        </div>
-      )}
+      {showSubmitButton &&
+        selectedOptionId &&
+        (selectedOptionId !== currentSelection?.optionId || isFailed) && (
+          <div className="mt-4 flex justify-end">
+            <StyledButton
+              variant="primary"
+              onClick={onSubmit}
+              disabled={isSubmitting || disabled}
+              loading={isSubmitting}
+              icon="IconDownload"
+            >
+              {selectedOptionId === 'none' ? 'Remove Wikipedia' : 'Download Selected'}
+            </StyledButton>
+          </div>
+        )}
     </div>
   )
 }

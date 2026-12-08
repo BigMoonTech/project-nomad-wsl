@@ -58,7 +58,9 @@ export default function SettingsPage(props: { system: { services: ServiceSlim[] 
       setCheckingUpdates(false)
       window.location.reload()
     })
-    return () => { unsubscribe() }
+    return () => {
+      unsubscribe()
+    }
   }, [])
 
   async function handleCheckUpdates() {
@@ -96,8 +98,8 @@ export default function SettingsPage(props: { system: { services: ServiceSlim[] 
       >
         <p className="text-text-primary">
           Are you sure you want to install {service.friendly_name || service.service_name}? This
-          will start the service and make it available in your Project NOMAD instance. It may
-          take some time to complete.
+          will start the service and make it available in your Project NOMAD instance. It may take
+          some time to complete.
         </p>
       </StyledModal>,
       'install-service-modal'
@@ -266,26 +268,31 @@ export default function SettingsPage(props: { system: { services: ServiceSlim[] 
         <StyledButton
           icon={'IconExternalLink'}
           onClick={() => {
-            window.open(getServiceLink(record.ui_location || 'unknown', record.custom_url), '_blank')
+            window.open(
+              getServiceLink(record.ui_location || 'unknown', record.custom_url),
+              '_blank'
+            )
           }}
         >
           Open
         </StyledButton>
-        {record.available_update_version && (() => {
-          const isUpdating =
-            updatingServices.has(record.service_name) || record.installation_status === 'installing'
-          return (
-            <StyledButton
-              icon="IconArrowUp"
-              variant="primary"
-              onClick={() => handleUpdateService(record)}
-              disabled={isInstalling || !isOnline || isUpdating}
-              loading={isUpdating}
-            >
-              {isUpdating ? 'Updating...' : 'Update'}
-            </StyledButton>
-          )
-        })()}
+        {record.available_update_version &&
+          (() => {
+            const isUpdating =
+              updatingServices.has(record.service_name) ||
+              record.installation_status === 'installing'
+            return (
+              <StyledButton
+                icon="IconArrowUp"
+                variant="primary"
+                onClick={() => handleUpdateService(record)}
+                disabled={isInstalling || !isOnline || isUpdating}
+                loading={isUpdating}
+              >
+                {isUpdating ? 'Updating...' : 'Update'}
+              </StyledButton>
+            )
+          })()}
         {record.status && record.status !== 'unknown' && (
           <>
             <StyledButton
@@ -357,7 +364,9 @@ export default function SettingsPage(props: { system: { services: ServiceSlim[] 
             <div>
               <h1 className="text-4xl font-semibold">Apps</h1>
               <p className="text-text-muted mt-1">
-                Manage the applications that are available in your Project NOMAD instance. Nightly update checks will automatically detect when new versions of these apps are available.
+                Manage the applications that are available in your Project NOMAD instance. Nightly
+                update checks will automatically detect when new versions of these apps are
+                available.
               </p>
             </div>
             <StyledButton
@@ -445,4 +454,3 @@ export default function SettingsPage(props: { system: { services: ServiceSlim[] 
     </SettingsLayout>
   )
 }
-

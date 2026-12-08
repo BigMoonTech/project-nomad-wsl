@@ -121,8 +121,8 @@ export default function ConditionsShow({ condition, drugs, remedies, drugRowCoun
 
             {/* Plain-text credit — no link-out; the reference is fully bundled. */}
             <p className="mt-3 text-xs text-desert-stone">
-              Sources: NCCIH &ldquo;Herbs at a Glance&rdquo; (NIH) and US-government health
-              guidance (CDC, MedlinePlus/NLM, FDA). Public domain (US government works).
+              Sources: NCCIH &ldquo;Herbs at a Glance&rdquo; (NIH) and US-government health guidance
+              (CDC, MedlinePlus/NLM, FDA). Public domain (US government works).
             </p>
           </div>
         )}

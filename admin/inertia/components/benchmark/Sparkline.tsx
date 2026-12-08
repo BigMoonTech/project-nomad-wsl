@@ -12,7 +12,13 @@ interface SparklineProps {
  * Minimal self-contained SVG sparkline (no chart library). Colour comes from the
  * parent's text color so it inherits the desert palette.
  */
-export default function Sparkline({ data, height = 48, max, fill = true, className = 'text-desert-green' }: SparklineProps) {
+export default function Sparkline({
+  data,
+  height = 48,
+  max,
+  fill = true,
+  className = 'text-desert-green',
+}: SparklineProps) {
   const width = 240
   const hi = Math.max(max ?? 0, ...data, 1)
 
@@ -38,7 +44,11 @@ export default function Sparkline({ data, height = 48, max, fill = true, classNa
       aria-hidden="true"
     >
       {fill && line && (
-        <path d={`${line} L${width} ${height} L0 ${height} Z`} className="fill-current opacity-10" stroke="none" />
+        <path
+          d={`${line} L${width} ${height} L0 ${height} Z`}
+          className="fill-current opacity-10"
+          stroke="none"
+        />
       )}
       {line && (
         <path

@@ -46,7 +46,9 @@ export default function IngredientGroup({
           size={16}
           className={`flex-shrink-0 text-desert-stone transition-transform ${open ? 'rotate-0' : '-rotate-90'}`}
         />
-        <span className="font-semibold text-sm text-desert-green-darker truncate">{group.label}</span>
+        <span className="font-semibold text-sm text-desert-green-darker truncate">
+          {group.label}
+        </span>
         {anyOtc && (
           <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-desert-olive/10 text-desert-olive-dark border border-desert-olive/30 flex-shrink-0">
             OTC
