@@ -76,6 +76,30 @@ The email form remains the upstream Crosstalk/Project NOMAD newsletter and says 
 A separate GitHub link explains how to watch this fork's releases. Early Access
 is a local preference for eligible fork prereleases; it is not an email signup.
 
+## Local validation completed
+
+The final candidate was checked on 2026-12-08 UTC with isolated test storage,
+databases and cache. The live installation and its download storage were not used
+as test fixtures.
+
+| Check | Result |
+| --- | --- |
+| Windows Node 26 editor install, server/client TypeScript and ESLint | Passed; zero ESLint errors or warnings |
+| Compiled unit suite | 650 passed on amd64 and 650 passed on emulated arm64 |
+| Booted application service unit suite | 51 passed on each architecture |
+| Source-based UI contrast checks | 2 passed |
+| Application upgrade/worker smoke test | Passed on both architectures; database sentinel retained and queued fixture download completed |
+| Map estimate cancellation and Kolibri install/update/rollback checks | Passed on both architectures |
+| Kolibri web/zip-content listeners and patched assets | Passed on both architectures |
+| Kolibri unavailable-resource page in a browser | Rendered without JavaScript exceptions on amd64 |
+| Disk collector without a host mount | Reported the isolated storage filesystem without the missing-mount error |
+
+The application and Kolibri images built successfully for both architectures.
+Temporary test containers and volumes were removed; the dedicated build worker
+was stopped with its cache retained. Local ARM64 checks used emulation on this
+Windows machine. Native ARM64 CI and DGX Spark hardware checks remain pending,
+as does checking real imported lessons after a separately approved deployment.
+
 ## Dependency audit
 
 The production audit decreased from **57 to 51 flagged package entries** after the
