@@ -107,12 +107,22 @@ native dependency upgrade: 6 low, 25 moderate, 17 high and 3 critical remain.
 No newly flagged package names were introduced. These are package entries,
 including inherited parent alerts, not a count of demonstrated NOMAD exploits.
 
-The remaining critical entries are MapLibre 4.7.1, cross-spawn 7.0.6 and proxy-addr
-2.0.7. MapLibre needs a major-version migration; the other two have compatible
-update candidates. Adonis, Sharp, tar and stream-json also need coordinated review.
-The detailed local audit inventory records every installed copy, immediate parent,
-advisory URL and candidate fix. The successful build is not security clearance.
-Review these residual alerts before publication; no alerts have been dismissed.
+The three critical entries were then fixed: MapLibre 4.7.1 to 5.24.1
+(attribution sanitizer, GHSA-jrc7-96c5-q579), cross-spawn 7.0.6 to 7.1.2 (Windows
+cmd.exe injection, GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
+and proxy-addr 2.0.7 to 2.0.8 (IPv4-mapped IPv6 trust bypass, GHSA-jqcg-44mw-7w3h).
+The production audit now reports **48 flagged package entries**: 6 low, 25 moderate,
+17 high and 0 critical, with no newly flagged package names. MapLibre 5 is a major
+upgrade; react-map-gl 8.1 already supports it, and the client build and type checks
+pass, but the map page should still be checked by hand with real region files.
+
+`tests/unit/security_dependencies.spec.ts` fails if any installed copy of the three
+packages drops below its patched version, and checks the proxy-addr and cross-spawn
+fixes directly. `tests/unit/map_attribution_sanitizer.spec.ts` renders a map in
+Chromium with hostile attribution markup; it runs where Playwright is available and
+is skipped in the production image. Both failed against the old versions.
+Adonis, Sharp, tar and stream-json still need coordinated review. No alerts have
+been dismissed, and the successful build is not security clearance.
 
 ## Release steps to review together
 
