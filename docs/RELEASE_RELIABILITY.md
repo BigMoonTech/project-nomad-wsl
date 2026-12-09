@@ -121,8 +121,44 @@ packages drops below its patched version, and checks the proxy-addr and cross-sp
 fixes directly. `tests/unit/map_attribution_sanitizer.spec.ts` renders a map in
 Chromium with hostile attribution markup; it runs where Playwright is available and
 is skipped in the production image. Both failed against the old versions.
-Adonis, Sharp, tar and stream-json still need coordinated review. No alerts have
-been dismissed, and the successful build is not security clearance.
+Sharp, tar and stream-json were then upgraded together, and Adonis was reviewed.
+The production audit now reports **46 flagged package entries**: 6 low, 24 moderate,
+16 high and 0 critical.
+
+- **Sharp 0.34.5 to 0.35.6** (high; bundled libvips, libheif and librsvg advisories,
+  GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w). NOMAD reads
+  uploaded chat images and OCR page images with it. The 0.35 breaking changes
+  (Node 20.9+, no install script, removed `failOnError`, `paletteBitDepth` and old
+  `sharpen` options) do not touch NOMAD's calls. Prebuilt binaries still cover
+  Linux x64/arm64 and Windows x64. The chat image tests pass with real images.
+- **tar 7.5.22 to 8.1.5** (high; symlink escapes, PAX header injection and memory
+  exhaustion during extraction, fixed only in 8.x). NOMAD extracts the downloaded
+  map base assets with it. Version 8 keeps `extract({ file, cwd, strip })`, so the
+  map service is unchanged; the archive tests, including the PAX and decompression
+  ratio cases, pass on 8.x. `node-gyp`, a build tool of `@openzim/libzim`, still
+  carries tar 7 (the one remaining tar entry). It only extracts Node headers it
+  downloads from nodejs.org, and the image build points it at local headers instead.
+  Forcing tar 8 on it would break it, because it uses the version 7 stream API.
+- **stream-json 1.9.1 to 3.9.0** (moderate; Assembler prototype pollution and
+  filter DoS on deeply nested input). NOMAD streams FDA drug-label files with it.
+  Version 3 is ESM with bundled types, so `@types/stream-json` was removed and the
+  stream setup moved to `app/utils/json_results_stream.ts`, which still loads and
+  validates the modules before any zip callback runs. `json_results_stream.spec.ts`
+  covers the envelope, small chunks, `__proto__` keys and malformed JSON. A real
+  FDA download and ingest should still be checked by hand.
+- **Adonis** (moderate; open redirect GHSA-2m6q-8v3h-jqww, slug matcher ReDoS
+  GHSA-524c-h47v-m3h8, and Lucid's bundled Faker GHSA-qxc2-j82w-r537, high). The
+  HTTP server fixes exist only for Adonis 7 (`@adonisjs/core` 7.x, http-server
+  8.2.3+); there is no Adonis 6 backport. Neither path is used: NOMAD never calls
+  `response.redirect().toRoute()`, `router.makeUrl()` or `router.matchers.slug()`,
+  and no route is dynamic in its first segment. Faker is only reachable through
+  Lucid model factories, which NOMAD does not use. The Adonis 7 migration (core,
+  Lucid 22, Inertia, Vite, Session, Shield, Assembler and VineJS majors together)
+  is deferred to its own branch, ideally after the upstream merge.
+
+`tests/unit/security_dependencies.spec.ts` now also fails if the app's own Sharp,
+tar or stream-json drops below its patched release. No alerts have been dismissed,
+and the successful build is not security clearance.
 
 ## Release steps to review together
 
