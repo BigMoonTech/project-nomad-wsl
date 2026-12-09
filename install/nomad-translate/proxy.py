@@ -345,17 +345,17 @@ if __name__ == "__main__":
 
     if not UNAVAILABLE:
         if LANGS:
-        print(
-            f"nomad-translate: {len(LANGS)} languages available "
-            f"({', '.join(sorted(LANGS))})",
-            flush=True,
-        )
-    else:
-        print(
-            "nomad-translate: no models found, forwarding the library untranslated",
-            file=sys.stderr,
-            flush=True,
-        )
+            print(
+                f"nomad-translate: {len(LANGS)} languages available "
+                f"({', '.join(sorted(LANGS))})",
+                flush=True,
+            )
+        else:
+            print(
+                "nomad-translate: no models found, forwarding the library untranslated",
+                file=sys.stderr,
+                flush=True,
+            )
 
     print(f"nomad-translate: listening on 0.0.0.0:{PORT} -> {UPSTREAM}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
