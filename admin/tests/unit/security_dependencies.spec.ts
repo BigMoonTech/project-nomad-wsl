@@ -77,6 +77,30 @@ for (const [name, minimum] of [
   })
 }
 
+// Direct dependencies the app itself loads, reviewed in December 2026:
+// - sharp < 0.35.5: bundled libvips, libheif and librsvg advisories
+//   (GHSA-f88m-g3jw-g9cj, GHSA-rgj7-g3m4-5g8c, GHSA-wq5f-xc86-pv6w)
+// - tar < 8.0.2: symlink escapes, PAX header injection and memory exhaustion
+//   during extraction (GHSA-gvrf-jx37-rjv5, GHSA-mpg7-vg3p-wc3m, GHSA-7c32-79xj-j3jp
+//   and others)
+// - stream-json < 3.6.0: Assembler prototype pollution and filter DoS
+//   (GHSA-mjw6-4jj6-33hc, GHSA-528h-pc64-c93x, GHSA-hqr4-qq8f-hg3x)
+// Only the copy the app resolves is checked: node-gyp, a build tool of
+// @openzim/libzim, keeps its own tar 7 for downloading Node headers, which the
+// image build skips by pointing it at the local headers.
+for (const [name, minimum] of [
+  ['sharp', '0.35.5'],
+  ['tar', '8.0.2'],
+  ['stream-json', '3.6.0'],
+] as const) {
+  test(`the app's own ${name} is at least ${minimum}`, () => {
+    const pkgJson = join(appRoot, 'node_modules', name, 'package.json')
+    assert.ok(existsSync(pkgJson), `${name} is not installed`)
+    const { version } = JSON.parse(readFileSync(pkgJson, 'utf8'))
+    assert.ok(atLeast(version, minimum), `${name} is ${version}; the patched release is ${minimum}`)
+  })
+}
+
 test('trusted proxy subnets do not trust addresses from the other IP family', () => {
   // Resolve proxy-addr the way the Adonis HTTP server does.
   const httpServer = join(appRoot, 'node_modules', '@adonisjs', 'http-server', 'package.json')
