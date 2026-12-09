@@ -92,7 +92,7 @@ try {
     const old = { inspect:async()=>({Config:{Env:config.Env, Cmd:null}, HostConfig:config.HostConfig, NetworkSettings:{Networks:{isolated:{}}}}), stop:async()=>{oldRunning=false},start:async()=>{oldRunning=true}, rename:async({name:next})=>{oldName=next},remove:async()=>{oldRemoved=true} }
     const replacement = {start:async()=>{if(scenario==='rollback')throw new Error('test start failure')}, remove:async()=>{replacementRemoved=true}, inspect:async()=>({State:{Running:true}})}
     const docker = new DockerService()
-    docker.docker = { listContainers:async()=>oldRemoved?[]:[{Id:'old',Names:[`/${oldName}`],State:oldRunning?'running':'exited'}],getContainer:()=>old,createContainer:async(options)=>{created=options;return replacement} }
+    docker.docker = { info:async()=>({LoggingDriver:'json-file'}), listContainers:async()=>oldRemoved?[]:[{Id:'old',Names:[`/${oldName}`],State:oldRunning?'running':'exited'}],getContainer:()=>old,createContainer:async(options)=>{created=options;return replacement} }
     docker._broadcast=()=>{}
     docker._applyHostStorageRoot=async()=>{}
     docker._checkImageExists=async()=>false
@@ -103,6 +103,7 @@ try {
     assert.deepEqual(created.HostConfig.Binds,config.HostConfig.Binds)
     assert.deepEqual(created.HostConfig.PortBindings,config.HostConfig.PortBindings)
     assert.deepEqual(created.Env,config.Env)
+    if (scenario==='install') assert.equal(created.HostConfig.LogConfig?.Config?.['max-size'],'10m')
     const saved=await Service.findByOrFail('service_name',name)
     assert.equal(saved.installation_status,'idle')
     assert.equal(saved.container_image, scenario==='rollback'?official:NOMAD_KOLIBRI_IMAGE)
