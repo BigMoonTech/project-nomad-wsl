@@ -75,11 +75,11 @@ try {
   const realUpdates = ContainerRegistryService.prototype.getAvailableUpdates
   try {
     let args
-    ContainerRegistryService.prototype.getAvailableUpdates = async (...received) => { args=received; return [{tag:'1.35.107'}, {tag:'1.35.106'}] }
+    ContainerRegistryService.prototype.getAvailableUpdates = async (...received) => { args=received; return [{tag:'1.35.300'}, {tag:'1.35.106'}] }
     for (const arch of ['amd64', 'arm64']) {
       const updates = await new DockerService().getAvailableServiceUpdates({ service_name:name, container_image:official }, arch)
       assert.equal(args[0], NOMAD_KOLIBRI_IMAGE); assert.equal(args[1], arch)
-      assert.deepEqual(updates.map(x=>x.tag), ['1.35.107'])
+      assert.deepEqual(updates.map(x=>x.tag), ['1.35.300'])
     }
     await new DockerService().getAvailableServiceUpdates({ service_name:name, container_image:official, is_user_modified:true }, 'arm64')
     assert.equal(args[0], official)
@@ -98,7 +98,7 @@ try {
     docker._checkImageExists=async()=>false
     docker.pullImage=async(image)=>{pulled=image}
     if (scenario==='install') await docker._createContainer(service, structuredClone(config))
-    else assert.equal((await docker.updateContainer(name,'1.35.107')).success, scenario!=='rollback')
+    else assert.equal((await docker.updateContainer(name,'1.35.300')).success, scenario!=='rollback')
     assert.equal(pulled,NOMAD_KOLIBRI_IMAGE); assert.equal(created.Image,NOMAD_KOLIBRI_IMAGE)
     assert.deepEqual(created.HostConfig.Binds,config.HostConfig.Binds)
     assert.deepEqual(created.HostConfig.PortBindings,config.HostConfig.PortBindings)

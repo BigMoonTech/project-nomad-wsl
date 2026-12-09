@@ -2,7 +2,7 @@ import { isNewerVersion } from './version.js'
 
 export const NOMAD_KOLIBRI_REPOSITORY = 'ghcr.io/bigmoontech/project-nomad-wsl-kolibri'
 export const NOMAD_KOLIBRI_SOURCE = 'https://github.com/BigMoonTech/project-nomad-wsl'
-export const FIRST_NOMAD_KOLIBRI_RELEASE = '1.35.107'
+export const FIRST_NOMAD_KOLIBRI_RELEASE = '1.35.300'
 export const NOMAD_KOLIBRI_IMAGE = `${NOMAD_KOLIBRI_REPOSITORY}:${FIRST_NOMAD_KOLIBRI_RELEASE}`
 
 export function isNomadKolibriImage(image: string): boolean {

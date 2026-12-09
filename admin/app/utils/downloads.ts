@@ -8,7 +8,6 @@ import { deleteFileIfExists, ensureDirectoryExists, getFileStatsIfExists } from 
 import { createWriteStream } from 'node:fs'
 import { rename, statfs } from 'node:fs/promises'
 import path from 'node:path'
-import logger from '@adonisjs/core/services/logger'
 import {
   checkDownloadedSize,
   DOWNLOAD_FREE_SPACE_HEADROOM_BYTES,
@@ -16,6 +15,15 @@ import {
   hasRoomForDownload,
   isMatchingResume,
 } from './download_integrity.js'
+
+/**
+ * Loads the AdonisJS logger on first use, so specs and scripts can import this
+ * module without booting the application.
+ */
+async function warn(message: string): Promise<void> {
+  const { default: logger } = await import('@adonisjs/core/services/logger')
+  logger.warn(message)
+}
 
 async function getFreeBytesAt(dir: string): Promise<number | null> {
   try {
@@ -169,7 +177,7 @@ export async function doResumableDownload(
   // every attempt, with nothing deleting the .tmp, so the download could never
   // recover on its own. Discard and start clean.
   if (startByte > totalBytes && totalBytes > 0) {
-    logger.warn(
+    await warn(
       `[Download] Discarding stale partial for ${filepath}: .tmp is ${startByte}B but the server reports ${totalBytes}B`
     )
     await deleteFileIfExists(tempPath)
@@ -218,7 +226,7 @@ export async function doResumableDownload(
       !isMatchingResume(response.headers['content-range']?.toString(), startByte, totalBytes))
   ) {
     if (response.status === 206) {
-      logger.warn(
+      await warn(
         `[Download] Resume of ${filepath} got Content-Range "${response.headers['content-range']}" for a request from byte ${startByte}; restarting from scratch`
       )
     }
