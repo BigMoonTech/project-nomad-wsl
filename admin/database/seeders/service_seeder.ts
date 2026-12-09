@@ -554,7 +554,7 @@ export default class ServiceSeeder extends BaseSeeder {
       description:
         'Read the Information Library in another language. Machine translation that works offline, on CPU',
       icon: 'IconWorld',
-      container_image: 'ghcr.io/bigmoontech/project-nomad-wsl-translate:1.35.100',
+      container_image: 'ghcr.io/bigmoontech/project-nomad-wsl-translate:1.35.300',
       source_repo: 'https://github.com/browsermt/bergamot-translator',
       container_command: null,
       container_config: JSON.stringify({
