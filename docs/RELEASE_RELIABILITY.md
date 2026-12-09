@@ -1,6 +1,6 @@
 # Release reliability review
 
-Prepared on `codex/release-reliability` for the proposed **1.35.107** release.
+Prepared on `codex/release-reliability` for the proposed **1.35.300** release.
 This is a review checklist, not a record of a deployment. The running 1.35.106
 installation and its active downloads have not been restarted or modified.
 
@@ -165,7 +165,7 @@ and the successful build is not security clearance.
 1. Review the branch and its CI results, including native Ubuntu amd64/arm64 builds
    and the Windows editor job. Local ARM execution used emulation, not a Spark.
 2. Review the dependency-audit findings and decide the security follow-up scope.
-3. Use **1.35.107** for the first stable release of the Kolibri backport. Its initial
+3. Use **1.35.300** for the first stable release of the Kolibri backport. Its initial
    catalog tag is pinned to that version. If choosing a different first version,
    update `FIRST_NOMAD_KOLIBRI_RELEASE` and its tests before building. The first
    backport tag must exist before an RC or stable Command Center can install it.

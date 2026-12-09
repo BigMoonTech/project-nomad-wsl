@@ -112,7 +112,7 @@ Because NOMAD is still a young project, some PRs (particularly those for new fea
 ## I have a question that isn't answered here. Where can I ask for help?
 
 **For general N.O.M.A.D. questions** (how a feature works, content, hardware recommendations, etc.), the upstream Project N.O.M.A.D. community is the best place:
-- Discord: https://discord.com/invite/crosstalksolutions
+- Discord: https://www.projectnomad.us/discord
 - GitHub Discussions: https://github.com/Crosstalk-Solutions/project-nomad/discussions
 
 **For Windows / WSL2 / Docker Desktop-specific questions** (install issues unique to WSL2, GPU passthrough on Windows, fork-specific bugs, etc.), use this fork's issue tracker:

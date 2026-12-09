@@ -33,7 +33,7 @@ RUN --network=none --mount=from=wheels,source=/wheels,target=/wheels \
     pip install --no-index --no-deps /wheels/*.whl && python -c 'from _bergamot import Service, ServiceConfig'
 
 WORKDIR /app
-COPY blocks.py proxy.py fetch_models.py entrypoint.sh /app/
+COPY blocks.py proxy.py fetch_models.py engine_check.py entrypoint.sh /app/
 RUN chmod +x /app/entrypoint.sh
 
 # Models are a mounted volume, not baked in: at ~37 MB per direction the image

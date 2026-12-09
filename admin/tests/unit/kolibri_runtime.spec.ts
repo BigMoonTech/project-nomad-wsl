@@ -16,8 +16,8 @@ test('known Gen 2 images select the stable backport on both supported architectu
     assert.equal(canMigrateKolibriRuntime(image), true)
     assert.equal(selectKolibriRuntimeImage(image, true), NOMAD_KOLIBRI_IMAGE)
     assert.equal(
-      selectKolibriRuntimeImage(image, true, '1.35.108'),
-      `${NOMAD_KOLIBRI_REPOSITORY}:1.35.108`
+      selectKolibriRuntimeImage(image, true, '1.35.301'),
+      `${NOMAD_KOLIBRI_REPOSITORY}:1.35.301`
     )
   }
 })
@@ -47,7 +47,7 @@ test('explicit upstream updates retain their repository and managed tags are val
   )
   assert.equal(selectKolibriRuntimeImage(NOMAD_KOLIBRI_IMAGE, true), NOMAD_KOLIBRI_IMAGE)
   assert.throws(() => selectKolibriRuntimeImage(NOMAD_KOLIBRI_IMAGE, true, '0.19.5'))
-  for (const tag of ['1.35.106', 'latest', '1.35.107-rc.1', '2.0.0'])
+  for (const tag of ['1.35.106', '1.35.107', 'latest', '1.35.300-rc.1', '2.0.0'])
     assert.equal(isNomadKolibriRelease(tag), false)
-  assert.equal(isNomadKolibriRelease('1.35.107'), true)
+  assert.equal(isNomadKolibriRelease('1.35.300'), true)
 })
