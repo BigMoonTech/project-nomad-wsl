@@ -10,7 +10,7 @@ contact_links:
     url: https://github.com/Crosstalk-Solutions/project-nomad/security/advisories/new
     about: Report security issues in the upstream project privately.
   - name: 💬 Discord Community (upstream)
-    url: https://discord.com/invite/crosstalksolutions
+    url: https://www.projectnomad.us/discord
     about: Join the official N.O.M.A.D. Discord for general questions and discussion
   - name: 📖 Official Documentation
     url: https://projectnomad.us

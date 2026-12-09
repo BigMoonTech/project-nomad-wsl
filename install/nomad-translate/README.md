@@ -31,12 +31,15 @@ Reimplementing or wrapping the Kiwix reading view is explicitly out of scope.
 | `proxy.py` | The proxy, the language control, and the rewrite step |
 | `blocks.py` | Finds translatable blocks; decides HTML mode versus plain text |
 | `fetch_models.py` | Pulls models from Firefox Remote Settings on first start |
+| `engine_check.py` | Checks at startup that this CPU can load Bergamot at all |
 | `test_blocks.py` | Tests for the block planner. No Bergamot, no network |
 | `test_fetch_models.py` | Tests for which model files get downloaded. No network |
+| `test_engine_check.py` | Tests for the startup CPU check. No Bergamot |
 | `entrypoint.sh` | Fetch models, then serve. Fetch failure is non-fatal |
 
-Run the tests with `python3 install/nomad-translate/test_blocks.py` and
-`python3 install/nomad-translate/test_fetch_models.py`.
+Run the tests with `python3 install/nomad-translate/test_blocks.py`,
+`python3 install/nomad-translate/test_fetch_models.py` and
+`python3 install/nomad-translate/test_engine_check.py`.
 
 ## Configuration
 
@@ -70,6 +73,16 @@ being unavailable must never make the Information Library unreachable.
 
 The fork publishes one image tag for Linux amd64 and arm64. Both run the Python proxy and the same Firefox translation models. The amd64 image installs the Bergamot wheel. The ARM64 image builds the Python binding from a pinned Bergamot revision with Marian’s ruy backend and targets ARMv8-A so it also runs on DGX Spark. The primary image workflow publishes the translation image alongside the Command Center.
 
+
+## CPUs without AVX
+
+The `bergamot` wheel needs AVX. On a CPU without it (Celeron N5105, N100-class
+mini PCs) importing it dies with `Illegal instruction` (exit 132), which used to
+crash-loop the container on every translated page
+([#1512](https://github.com/Crosstalk-Solutions/project-nomad/issues/1512)).
+At startup the proxy now tries the import once in a child process; if that
+fails it offers no languages, forwards the library untranslated, and shows
+"translation unavailable" with the reason in the bar and the container log.
 
 ## Known gaps
 

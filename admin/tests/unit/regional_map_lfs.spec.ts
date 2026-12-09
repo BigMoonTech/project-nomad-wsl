@@ -54,7 +54,17 @@ function source(options: { direct?: boolean; contents?: Buffer; href?: string } 
       if (config.method === 'get') {
         const offset = Number(String(config.headers.Range || '').match(/^bytes=(\d+)-$/)?.[1] || 0)
         data = Readable.from([(options.contents ?? bytes).subarray(offset)])
-        if (offset) return { status: 206, statusText: 'Partial Content', headers, config, data }
+        if (offset) {
+          // A real ranged response says which bytes it holds; the downloader
+          // refuses to resume onto a 206 without a matching Content-Range.
+          const total = (options.contents ?? bytes).length
+          const partial = {
+            ...headers,
+            'content-length': String(total - offset),
+            'content-range': `bytes ${offset}-${total - 1}/${total}`,
+          }
+          return { status: 206, statusText: 'Partial Content', headers: partial, config, data }
+        }
       }
     }
     return { status: 200, statusText: 'OK', headers, config, data }

@@ -124,8 +124,8 @@ export default function ModelsPage(props: {
     data: availableModelData,
     isFetching,
     refetch,
-  } = useQuery({
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The ref is a one-shot server cache bypass, not query identity.
+  } = useQuery({
     queryKey: ['ollama', 'availableModels', query, limit],
     queryFn: async () => {
       const force = forceRefreshRef.current

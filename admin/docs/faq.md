@@ -38,9 +38,7 @@ defensive one.
 
 **The AI is the variable, and it is the model rather than NOMAD.** Ollama idles at
 roughly 1.2GB, and a model needs about its download size resident while it answers,
-so an 8B model at ~4.6GB wants about that much on top. **8GB is workable for a small
-model, 16GB is comfortable, and 32GB is the recommendation if you want to run larger
-ones.**
+so an 8B model at ~4.6GB wants about that much on top. **8GB is workable for a small model, 16GB is comfortable, and 32GB is the recommendation if you want to run larger ones.**
 
 Where that memory comes from depends on your hardware. With a discrete GPU the model
 loads into VRAM and never touches system RAM, so VRAM is the number that limits which
@@ -336,7 +334,7 @@ Try asking a question in [AI Chat](/chat). The local AI can answer questions abo
 You're in the docs now. Use the menu to find specific topics.
 
 ### Join the community
-Get help from other NOMAD users on **[Discord](https://discord.com/invite/crosstalksolutions)** for general N.O.M.A.D. questions.
+Get help from other NOMAD users on **[Discord](https://www.projectnomad.us/discord)** for general N.O.M.A.D. questions.
 
 ### Windows / WSL2 and native ARM64 issues
 This is the **unofficial WSL2 and ARM64 fork** by BigMoonTech. For Windows / WSL2 or native ARM64 bugs, use the [fork's GitHub issues](https://github.com/BigMoonTech/project-nomad-wsl/issues). For everything else, the upstream Discord above is the right place.

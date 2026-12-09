@@ -7,6 +7,8 @@ const allowedHosts = parseAllowedHosts(env.get('NOMAD_ALLOWED_HOSTS'))
 /**
  * Configuration options to tweak the CORS policy. The following
  * options are documented on the official documentation website.
+ * NOTE: maps routes have their own CORS handling. Config applied
+ * here may be overwritten on those routes.
  *
  * https://docs.adonisjs.com/guides/security/cors
  *

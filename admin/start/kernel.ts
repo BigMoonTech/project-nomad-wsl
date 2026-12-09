@@ -27,6 +27,10 @@ server.use([
   // Must run before everything else that answers requests: blocks other
   // websites and DNS-rebinding pages from driving the Command Center.
   () => import('#middleware/local_request_guard_middleware'),
+  // Must precede @adonisjs/cors: it ends unmatched-origin preflights (#endPreFlight)
+  // before this middleware would ever see them, since the Command Center origin
+  // check never matches another app's origin.
+  () => import('#middleware/maps_cors_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
   () => import('@adonisjs/vite/vite_middleware'),
   () => import('@adonisjs/inertia/inertia_middleware'),
