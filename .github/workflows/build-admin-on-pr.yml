@@ -69,6 +69,24 @@ jobs:
       - name: Check map timeout and WSL resource handling
         run: node --import ts-node-maintained/register/esm --test tests/unit/exec_timeout.spec.ts tests/unit/wsl_disk.spec.ts tests/unit/kolibri_runtime.spec.ts tests/unit/dark_mode_contrast.spec.ts
 
+  release-automation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: admin/.node-version
+      - name: Test the release scripts
+        run: node --test .github/scripts/release.test.mjs
+      # Read-only preview: the version and notes this change would ship in.
+      - name: Preview the next release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DRY_RUN: 'true'
+        run: node .github/scripts/release.mjs plan
+
   ollama:
     strategy:
       fail-fast: false
