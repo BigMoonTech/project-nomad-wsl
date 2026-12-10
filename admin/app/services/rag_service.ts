@@ -13,7 +13,6 @@ import {
   ZIM_STORAGE_PATH,
 } from '../utils/fs.js'
 import { PDFParse } from 'pdf-parse'
-import { createWorker } from 'tesseract.js'
 import { fromBuffer } from 'pdf2pic'
 import JSZip from 'jszip'
 import * as cheerio from 'cheerio'
@@ -38,6 +37,7 @@ import type {
   StoredFileInfo,
 } from '../../types/rag.js'
 import { applyRelevanceFloor } from '../utils/misc.js'
+import { recognizeImageText } from '../utils/ocr.js'
 import { KB_EVAL_COLLECTION } from '../../constants/kb_collections.js'
 import { UnrecoverableError } from 'bullmq'
 
@@ -576,10 +576,12 @@ export class RagService {
   }
 
   private async extractImageText(filebuffer: Buffer): Promise<string> {
-    const worker = await createWorker('eng')
-    const result = await worker.recognize(filebuffer)
-    await worker.terminate()
-    return result.data.text
+    // Uses the English model bundled with the app (no CDN download) and turns
+    // tesseract.js worker failures into a rejection instead of an uncaught
+    // exception that would end the queue worker process. See app/utils/ocr.ts.
+    return await recognizeImageText(filebuffer, {
+      onError: (error) => logger.warn({ err: error }, '[RAG] OCR worker reported an error'),
+    })
   }
 
   private async processImageFile(fileBuffer: Buffer): Promise<string> {
