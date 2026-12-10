@@ -60,7 +60,7 @@ These point at upstream so the fork inherits content updates automatically. Fork
 3. **Build Primary Docker Image** (`build-primary-image.yml`) — manual trigger (manual release path)
 4. **Build Sidecar Updater Image** (`build-sidecar-updater.yml`) — manual trigger (manual release path)
 5. **Build Disk Collector Image** (`build-disk-collector.yml`) — manual trigger (manual release path)
-6. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts). It runs only the checks a PR needs: the amd64/arm64 image builds for `admin/`, `install/`, `collections/`, `Dockerfile` and test-script changes; the Windows editor checks for `admin/`; the CUDA Ollama build for `install/nomad-ollama/`. Workflow-only and docs-only PRs skip them. Every PR still tests the release scripts and previews the next version and notes. Run it by hand on a branch to run every check, for example after changing this workflow.
+6. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts). It runs only the checks a PR needs, on amd64 only: the image builds for `admin/`, `install/`, `collections/`, `Dockerfile` and test-script changes; the Windows editor checks for `admin/`; the Ollama build for `install/nomad-ollama/`. Workflow-only and docs-only PRs skip them. PRs never build arm64, because the Release Candidate run on every merge to `main` builds and checks both architectures before anything can be published. Every PR still tests the release scripts and previews the next version and notes. Run it by hand on a branch to run every check, for example after changing this workflow.
 7. **Validate Collection URLs** (`validate-collection-urls.yml`) — automatic on push to collections/
 
 ### Removed Workflows
@@ -134,7 +134,7 @@ Merge to `main` as usual. Everything else is prepared for you, and nothing reach
 3. It checks each image without signing in, as an install would. A package that GitHub created as private fails here, long before release day.
 4. It creates or refreshes one **draft release** for `v<version>` on the commit it built. The notes list the pull requests merged since the last release, the upstream release notes merged since then (contributor @-mentions removed, PR numbers linked to upstream), and the usual update instructions.
 
-A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new. Merges that only touch docs or `.github/` (`docs/`, `CLAUDE.md`, `FAQ.md`, workflows, CI scripts) don't start a build, because they can't change an image. Run Release Candidate by hand if one of them should refresh the draft.
+Every merge starts a build, docs and workflow changes included, so this run is also `main`'s full amd64 and arm64 build check and the draft always follows the newest commit. A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new.
 
 **To release:**
 1. Open the draft on the [Releases page](https://github.com/BigMoonTech/project-nomad-wsl/releases). Edit the title and notes if you like; a one-line summary in the title reads well (`v1.35.301 — Kolibri offers fix`).
@@ -142,7 +142,7 @@ A newer merge cancels a candidate that is still building and replaces the draft.
 
 Publish Release checks the images again without signing in, creates the git tag, moves `:<version>` and `:v<version>` on all six images, then `:latest` (Command Center last), confirms every tag serves the images that were built, and only then publishes the release. Installs never see a release whose images aren't there yet. Then follow Steps 6 and 7 below to confirm the update.
 
-**Which commit gets the tag:** the commit the images were built from, or the newest commit on `main` if everything merged since only touched docs or `.github/`. GitHub doesn't let a workflow tag an older commit that changed a workflow file, and those later commits can't change an image, so the release goes on the newest one. If `main` has gained changes that would change an image, Publish Release stops before anything moves; publish the draft from the newer Release Candidate run instead.
+**Which commit gets the tag:** the commit the images were built from. If you publish while a newer merge is still building, and that merge only touched docs or `.github/` (`docs/`, `CLAUDE.md`, `FAQ.md`, workflows, CI scripts), the release goes on the newest commit instead: GitHub doesn't let a workflow tag an older commit that changed a workflow file, and those changes can't alter an image. If the newer merge would change an image, Publish Release stops before anything moves; publish the draft that the newer run makes instead.
 
 Pressing **Publish release** on the draft page also works: Publish Release then runs straight away and moves the tags within about a minute. The button in Actions is better because the release only appears once the images are in place.
 
@@ -190,7 +190,7 @@ For each:
 - **Tag latest:** ✅ check this (unless it's a pre-release/RC)
 - Click **Run workflow**
 
-Wait for all publish jobs in the three workflows, including Translate, Ollama and Kolibri in the primary workflow (six images total). Both platform builds must succeed for that image’s tags to move. Ollama's first ARM64 CUDA build is substantially longer; later builds can reuse its `buildcache-arm64` registry tag. Only releases from `main` write that cache; PRs only read it. Do not move the CUDA cache to GitHub Actions caching: it exceeds the default budget and layers are evicted before the cache can be restored. The primary workflow publishes and checks public access to the runtime images before building Command Center, so new installs cannot select an unpublished runtime. If the public-access check fails for a newly created package, make that package public and rerun the failed job.
+Wait for all publish jobs in the three workflows, including Translate, Ollama and Kolibri in the primary workflow (six images total). Both platform builds must succeed for that image’s tags to move. Ollama's first ARM64 CUDA build is substantially longer; later builds can reuse its `buildcache-arm64` registry tag. Only builds from `main` write that cache; PRs don't build arm64. Do not move the CUDA cache to GitHub Actions caching: it exceeds the default budget and layers are evicted before the cache can be restored. The primary workflow publishes and checks public access to the runtime images before building Command Center, so new installs cannot select an unpublished runtime. If the public-access check fails for a newly created package, make that package public and rerun the failed job.
 
 ### Step 4: Verify images published
 

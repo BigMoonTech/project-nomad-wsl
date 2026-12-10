@@ -196,20 +196,23 @@ describe('image checks', () => {
 })
 
 describe('release commit', () => {
-  test('knows which paths never reach an image, like Release Candidate', () => {
-    const workflow = readFileSync(
-      new URL('../workflows/release-candidate.yml', import.meta.url),
-      'utf8'
-    )
-    const block = /paths-ignore:\n((?:[ \t]+- .+\n)+)/.exec(workflow)[1]
-    const ignored = [...block.matchAll(/- '?([^'\n]+?)'?\s*$/gm)].map((match) => match[1])
-    assert.deepEqual(ignored, NON_IMAGE_PATHS)
+  test('knows which paths never reach an image', () => {
+    assert.deepEqual(NON_IMAGE_PATHS, ['docs/**', 'CLAUDE.md', 'FAQ.md', '.github/**'])
     for (const path of ['docs/a.md', 'CLAUDE.md', 'FAQ.md', '.github/workflows/x.yml']) {
       assert.ok(isNonImagePath(path), path)
     }
     for (const path of ['README.md', 'admin/docs/release-notes.md', 'admin/CLAUDE.md', 'docs']) {
       assert.ok(!isNonImagePath(path), path)
     }
+  })
+
+  test('Release Candidate builds every merge to main, so the draft follows main', () => {
+    const workflow = readFileSync(
+      new URL('../workflows/release-candidate.yml', import.meta.url),
+      'utf8'
+    )
+    assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:/m)
+    assert.doesNotMatch(workflow, /paths(-ignore)?:/)
   })
 
   test('only counts a later commit with no image changes as the same images', async () => {

@@ -1,18 +1,14 @@
 name: Release Candidate
 
-# Each merge to main builds all six images and refreshes a single draft release
-# with the next fork version and generated notes. Installs see nothing until the
-# draft is published with the Publish Release workflow. See MAINTAINER_PLAYBOOK.md.
+# Every merge to main builds all six images for amd64 and arm64 and refreshes a
+# single draft release with the next fork version and generated notes. This is
+# also main's full build check (pull requests only build amd64), and because
+# every merge builds, the draft always follows the newest commit on main.
+# Installs see nothing until the draft is published with the Publish Release
+# workflow. See MAINTAINER_PLAYBOOK.md.
 on:
   push:
     branches: [main]
-    # Docs and CI changes don't change any image, so they don't start a build.
-    # Run this workflow by hand if one of them should refresh the draft.
-    paths-ignore:
-      - 'docs/**'
-      - 'CLAUDE.md'
-      - 'FAQ.md'
-      - '.github/**'
   workflow_dispatch:
     inputs:
       version:

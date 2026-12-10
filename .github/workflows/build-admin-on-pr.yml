@@ -1,9 +1,11 @@
 name: Build Admin
 
-# Each PR runs only the checks for what it touches: the native image builds for
-# app and installer changes, the Windows editor checks for admin/, and the CUDA
-# Ollama build for install/nomad-ollama/. Workflow-only or docs-only PRs skip
-# the heavy jobs. Run this workflow by hand on a branch to run every check.
+# Each PR runs only the checks for what it touches: the amd64 image builds for
+# app and installer changes, the Windows editor checks for admin/, and the amd64
+# CUDA Ollama build for install/nomad-ollama/. Workflow-only or docs-only PRs skip
+# the heavy jobs. PRs never build arm64: the Release Candidate run on every merge
+# to main builds and checks both architectures before anything can be published.
+# Run this workflow by hand on a branch to run every check.
 on:
   pull_request:
   workflow_dispatch:
@@ -45,11 +47,7 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.images == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - name: Check installer platform detection
@@ -66,7 +64,6 @@ jobs:
           docker build -t nomad-collector:ci install/sidecar-disk-collector
           docker run --rm --entrypoint lsblk nomad-collector:ci --version
       - name: Fetch the previous WSL release fixture
-        if: runner.arch == 'X64'
         run: git fetch --depth=1 origin tag v1.32.101
       - name: Build and check the stable Kolibri backport
         run: |
@@ -130,15 +127,7 @@ jobs:
   ollama:
     needs: changes
     if: needs.changes.outputs.ollama == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-buildx-action@v4
@@ -147,9 +136,5 @@ jobs:
           context: install/nomad-ollama
           load: true
           tags: nomad-ollama:ci
-          # Read only the public cache produced by a trusted main-branch release.
-          # The full CUDA build exceeds the Actions cache budget; PRs never write
-          # to the release cache or need package-publishing credentials.
-          cache-from: ${{ matrix.arch == 'arm64' && 'type=registry,ref=ghcr.io/bigmoontech/project-nomad-wsl-ollama:buildcache-arm64' || '' }}
       - name: Verify engine, preserved GGUF libraries and CPU startup
         run: bash .github/scripts/test-ollama-image.sh nomad-ollama:ci

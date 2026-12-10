@@ -395,8 +395,8 @@ function firstLine(error) {
 // ---------------------------------------------------------------------------
 
 /**
- * Paths that never reach an image. Release Candidate does not build for pushes that
- * only touch these, so its paths-ignore list must match this one (a test checks).
+ * Paths that never reach an image: the Dockerfiles only copy admin/, collections/,
+ * install/ and README.md. Anything not listed here counts as an image change.
  */
 export const NON_IMAGE_PATHS = ['docs/**', 'CLAUDE.md', 'FAQ.md', '.github/**']
 
