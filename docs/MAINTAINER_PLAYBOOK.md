@@ -60,7 +60,7 @@ These point at upstream so the fork inherits content updates automatically. Fork
 3. **Build Primary Docker Image** (`build-primary-image.yml`) — manual trigger (manual release path)
 4. **Build Sidecar Updater Image** (`build-sidecar-updater.yml`) — manual trigger (manual release path)
 5. **Build Disk Collector Image** (`build-disk-collector.yml`) — manual trigger (manual release path)
-6. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts). Also tests the release scripts and previews the next version and notes in the run summary.
+6. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts). It runs only the checks a PR needs: the amd64/arm64 image builds for `admin/`, `install/`, `collections/`, `Dockerfile` and test-script changes; the Windows editor checks for `admin/`; the CUDA Ollama build for `install/nomad-ollama/`. Workflow-only and docs-only PRs skip them. Every PR still tests the release scripts and previews the next version and notes. Run it by hand on a branch to run every check, for example after changing this workflow.
 7. **Validate Collection URLs** (`validate-collection-urls.yml`) — automatic on push to collections/
 
 ### Removed Workflows
@@ -134,7 +134,7 @@ Merge to `main` as usual. Everything else is prepared for you, and nothing reach
 3. It checks each image without signing in, as an install would. A package that GitHub created as private fails here, long before release day.
 4. It creates or refreshes one **draft release** for `v<version>` that targets the exact commit it built. The notes list the pull requests merged since the last release, the upstream release notes merged since then (contributor @-mentions removed, PR numbers linked to upstream), and the usual update instructions.
 
-A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new. Docs-only merges (`docs/`, `CLAUDE.md`, `FAQ.md`) don't start a build.
+A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new. Merges that only touch docs or `.github/` (`docs/`, `CLAUDE.md`, `FAQ.md`, workflows, CI scripts) don't start a build, because they can't change an image. Run Release Candidate by hand if one of them should refresh the draft.
 
 **To release:**
 1. Open the draft on the [Releases page](https://github.com/BigMoonTech/project-nomad-wsl/releases). Edit the title and notes if you like; a one-line summary in the title reads well (`v1.35.301 — Kolibri offers fix`).

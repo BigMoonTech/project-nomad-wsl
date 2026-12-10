@@ -1,12 +1,50 @@
 name: Build Admin
 
-on: pull_request
+# Each PR runs only the checks for what it touches: the native image builds for
+# app and installer changes, the Windows editor checks for admin/, and the CUDA
+# Ollama build for install/nomad-ollama/. Workflow-only or docs-only PRs skip
+# the heavy jobs. Run this workflow by hand on a branch to run every check.
+on:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      images: ${{ steps.filter.outputs.images }}
+      admin: ${{ steps.filter.outputs.admin }}
+      ollama: ${{ steps.filter.outputs.ollama }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - name: Decide which checks this change needs
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A PR is checked out as a merge commit; its first parent is the base.
+          if [[ "$EVENT" == pull_request ]]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+          else
+            files=$(git ls-files)
+          fi
+          echo "Changed files:"
+          printf '  %s\n' $files
+          matches() { grep -E "$1" <<< "$files" | grep -vE "${2:-^$}" | grep -q . && echo true || echo false; }
+          {
+            echo "images=$(matches '^(admin/|install/|collections/|Dockerfile$|\.dockerignore$|\.github/scripts/)' '^(install/nomad-ollama/|\.github/scripts/(release\.|test-ollama))')"
+            echo "admin=$(matches '^admin/')"
+            echo "ollama=$(matches '^(install/nomad-ollama/|\.github/scripts/test-ollama)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +85,8 @@ jobs:
           assert "hola" in result[0].lower() and "<b>" in result[1] and "casa" in result[1], result'
 
   windows-editor:
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
     runs-on: windows-latest
     defaults:
       run:
@@ -88,6 +128,8 @@ jobs:
         run: node .github/scripts/release.mjs plan
 
   ollama:
+    needs: changes
+    if: needs.changes.outputs.ollama == 'true'
     strategy:
       fail-fast: false
       matrix:
