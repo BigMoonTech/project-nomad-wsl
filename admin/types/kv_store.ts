@@ -21,6 +21,11 @@ export const KV_STORE_SCHEMA = {
   'system.latestVersion': 'string',
   'system.earlyAccess': 'boolean',
   'system.internetStatusTestUrl': 'string',
+  // Command Center version that last queued a service update check at startup.
+  // Offers saved by an older Command Center can point at the wrong image after
+  // an upgrade, so each new version refreshes them once instead of waiting for
+  // the nightly check.
+  'system.serviceUpdatesCheckedVersion': 'string',
   'autoUpdate.enabled': 'boolean',
   'autoUpdate.windowStart': 'string',
   'autoUpdate.windowEnd': 'string',

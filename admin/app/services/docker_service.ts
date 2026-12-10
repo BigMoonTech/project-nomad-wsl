@@ -2263,6 +2263,8 @@ export class DockerService {
 
         // Update DB
         service.container_image = newImage
+        // Report the tag actually installed; Kolibri can replace a stale stock target.
+        const installedTag = newImage.slice(newImage.lastIndexOf(':') + 1)
         if (isNomadOllamaImage(newImage)) service.source_repo = NOMAD_OLLAMA_SOURCE
         if (serviceName === SERVICE_NAMES.KOLIBRI_GEN2 && isNomadKolibriImage(newImage))
           service.source_repo = NOMAD_KOLIBRI_SOURCE
@@ -2273,9 +2275,9 @@ export class DockerService {
         this._broadcast(
           serviceName,
           'update-complete',
-          `Successfully updated ${serviceName} to ${targetVersion}`
+          `Successfully updated ${serviceName} to ${installedTag}`
         )
-        return { success: true, message: `Service ${serviceName} updated to ${targetVersion}` }
+        return { success: true, message: `Service ${serviceName} updated to ${installedTag}` }
       } else {
         // Unhealthy — rollback
         this._broadcast(
