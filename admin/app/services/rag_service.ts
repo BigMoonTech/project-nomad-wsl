@@ -1454,20 +1454,31 @@ export class RagService {
    * `source` facet pattern used elsewhere in this file (see getStoredFiles).
    */
   public async getKnowledgeCollections(): Promise<string[]> {
-    await this._ensureCollection(RagService.CONTENT_COLLECTION_NAME, RagService.EMBEDDING_DIMENSION)
-    const facetResult = await this.qdrant!.facet(RagService.CONTENT_COLLECTION_NAME, {
-      key: 'collection',
-      limit: RagService.FACET_SOURCE_LIMIT,
-      exact: true,
-    })
-    const collections = new Set<string>()
-    for (const hit of facetResult.hits) {
-      // The reserved eval tag is internal; never offer it in a subject picker.
-      if (typeof hit.value === 'string' && hit.value !== KB_EVAL_COLLECTION) {
-        collections.add(hit.value)
+    try {
+      await this._ensureCollection(
+        RagService.CONTENT_COLLECTION_NAME,
+        RagService.EMBEDDING_DIMENSION
+      )
+      const facetResult = await this.qdrant!.facet(RagService.CONTENT_COLLECTION_NAME, {
+        key: 'collection',
+        limit: RagService.FACET_SOURCE_LIMIT,
+        exact: true,
+      })
+      const collections = new Set<string>()
+      for (const hit of facetResult.hits) {
+        // The reserved eval tag is internal; never offer it in a subject picker.
+        if (typeof hit.value === 'string' && hit.value !== KB_EVAL_COLLECTION) {
+          collections.add(hit.value)
+        }
       }
+      return Array.from(collections).sort()
+    } catch (error) {
+      // The subject picker is optional UI on the chat page. Like getStoredFiles,
+      // degrade to an empty list when Qdrant is unreachable instead of failing the
+      // request, which surfaced as a "server error 500" toast on every chat visit.
+      logger.error({ err: error }, '[RagService.getKnowledgeCollections] Qdrant unavailable')
+      return []
     }
-    return Array.from(collections).sort()
   }
 
   /**

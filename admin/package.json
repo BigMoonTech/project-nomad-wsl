@@ -152,7 +152,7 @@
       "jsonschema": "1.4.1"
     },
     "@qdrant/js-client-rest": {
-      "undici": "6.29.1"
+      "undici": "7.30.1"
     },
     "cheerio": {
       "undici": "7.30.1"
