@@ -6,11 +6,13 @@ name: Release Candidate
 on:
   push:
     branches: [main]
+    # Docs and CI changes don't change any image, so they don't start a build.
+    # Run this workflow by hand if one of them should refresh the draft.
     paths-ignore:
       - 'docs/**'
       - 'CLAUDE.md'
       - 'FAQ.md'
-      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/**'
   workflow_dispatch:
     inputs:
       version:
