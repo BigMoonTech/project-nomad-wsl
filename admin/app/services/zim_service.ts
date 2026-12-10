@@ -14,6 +14,7 @@ import {
   zimFilenameStem,
 } from '../utils/zim_filename.js'
 import { decideSupersededDeletion } from '../utils/superseded_resource.js'
+import { decideWikipediaDownloadRepair } from '../utils/wikipedia_download_repair.js'
 import logger from '@adonisjs/core/services/logger'
 import { DockerService } from './docker_service.js'
 import { inject } from '@adonisjs/core'
@@ -880,7 +881,7 @@ export class ZimService {
 
   async getWikipediaState(): Promise<WikipediaState> {
     const options = await this.getWikipediaOptions()
-    const selection = await this.getWikipediaSelection()
+    const selection = await this.repairStaleWikipediaDownload(await this.getWikipediaSelection())
 
     return {
       options,
@@ -892,6 +893,56 @@ export class ZimService {
             url: selection.url,
           }
         : null,
+    }
+  }
+
+  /**
+   * A selection left on "downloading" after its download job is gone would show
+   * "Downloading Wikipedia..." forever. Settle it from what is on disk: the finished file
+   * means the download completed (finish it the same way a completed job does), no file means
+   * it failed and can be chosen again. Best effort: any error leaves the selection as it was.
+   */
+  private async repairStaleWikipediaDownload(
+    selection: WikipediaSelection | null
+  ): Promise<WikipediaSelection | null> {
+    if (!selection || selection.status !== 'downloading' || !selection.url) return selection
+    try {
+      const url = selection.url
+      const filename = selection.filename || url.split('/').pop() || ''
+      if (!filename) return selection
+
+      const job = await RunDownloadJob.getByUrl(url)
+      const jobState = job ? await job.getState() : null
+      const finalFile = await getFileStatsIfExists(join(process.cwd(), ZIM_STORAGE_PATH, filename))
+
+      const action = decideWikipediaDownloadRepair({
+        status: selection.status,
+        jobState,
+        finalFileExists: !!finalFile,
+        updatedAtMs: selection.updated_at?.toMillis?.() ?? null,
+        nowMs: Date.now(),
+      })
+      if (action === 'leave') return selection
+
+      logger.warn(
+        `[ZimService] Wikipedia selection ${filename} was still "downloading" with no download ` +
+          `running (job state: ${jobState ?? 'none'}); marking it ${action}`
+      )
+      if (action === 'installed') {
+        await this.onWikipediaDownloadComplete(url, true)
+        try {
+          await new KiwixLibraryService().rebuildFromDisk()
+        } catch (err) {
+          logger.error('[ZimService] Failed to rebuild kiwix library from disk:', err)
+        }
+      } else {
+        selection.status = 'failed'
+        await selection.save()
+      }
+      return await this.getWikipediaSelection()
+    } catch (error) {
+      logger.warn('[ZimService] Could not check for a stale Wikipedia download:', error)
+      return selection
     }
   }
 

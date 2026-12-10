@@ -13,7 +13,6 @@ import {
   ZIM_STORAGE_PATH,
 } from '../utils/fs.js'
 import { PDFParse } from 'pdf-parse'
-import { createWorker } from 'tesseract.js'
 import { fromBuffer } from 'pdf2pic'
 import JSZip from 'jszip'
 import * as cheerio from 'cheerio'
@@ -38,6 +37,7 @@ import type {
   StoredFileInfo,
 } from '../../types/rag.js'
 import { applyRelevanceFloor } from '../utils/misc.js'
+import { recognizeImageText } from '../utils/ocr.js'
 import { KB_EVAL_COLLECTION } from '../../constants/kb_collections.js'
 import { UnrecoverableError } from 'bullmq'
 
@@ -576,10 +576,12 @@ export class RagService {
   }
 
   private async extractImageText(filebuffer: Buffer): Promise<string> {
-    const worker = await createWorker('eng')
-    const result = await worker.recognize(filebuffer)
-    await worker.terminate()
-    return result.data.text
+    // Uses the English model bundled with the app (no CDN download) and turns
+    // tesseract.js worker failures into a rejection instead of an uncaught
+    // exception that would end the queue worker process. See app/utils/ocr.ts.
+    return await recognizeImageText(filebuffer, {
+      onError: (error) => logger.warn({ err: error }, '[RAG] OCR worker reported an error'),
+    })
   }
 
   private async processImageFile(fileBuffer: Buffer): Promise<string> {
@@ -1454,20 +1456,31 @@ export class RagService {
    * `source` facet pattern used elsewhere in this file (see getStoredFiles).
    */
   public async getKnowledgeCollections(): Promise<string[]> {
-    await this._ensureCollection(RagService.CONTENT_COLLECTION_NAME, RagService.EMBEDDING_DIMENSION)
-    const facetResult = await this.qdrant!.facet(RagService.CONTENT_COLLECTION_NAME, {
-      key: 'collection',
-      limit: RagService.FACET_SOURCE_LIMIT,
-      exact: true,
-    })
-    const collections = new Set<string>()
-    for (const hit of facetResult.hits) {
-      // The reserved eval tag is internal; never offer it in a subject picker.
-      if (typeof hit.value === 'string' && hit.value !== KB_EVAL_COLLECTION) {
-        collections.add(hit.value)
+    try {
+      await this._ensureCollection(
+        RagService.CONTENT_COLLECTION_NAME,
+        RagService.EMBEDDING_DIMENSION
+      )
+      const facetResult = await this.qdrant!.facet(RagService.CONTENT_COLLECTION_NAME, {
+        key: 'collection',
+        limit: RagService.FACET_SOURCE_LIMIT,
+        exact: true,
+      })
+      const collections = new Set<string>()
+      for (const hit of facetResult.hits) {
+        // The reserved eval tag is internal; never offer it in a subject picker.
+        if (typeof hit.value === 'string' && hit.value !== KB_EVAL_COLLECTION) {
+          collections.add(hit.value)
+        }
       }
+      return Array.from(collections).sort()
+    } catch (error) {
+      // The subject picker is optional UI on the chat page. Like getStoredFiles,
+      // degrade to an empty list when Qdrant is unreachable instead of failing the
+      // request, which surfaced as a "server error 500" toast on every chat visit.
+      logger.error({ err: error }, '[RagService.getKnowledgeCollections] Qdrant unavailable')
+      return []
     }
-    return Array.from(collections).sort()
   }
 
   /**

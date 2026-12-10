@@ -38,9 +38,20 @@ node ace migration:run --force
 echo "Seeding the database..."
 node ace db:seed
 
-# Start background workers for all queues
+# Start background workers for all queues. Docker only watches the web server
+# below, so nothing else notices if the worker exits: downloads, indexing and
+# update checks would silently stop until the container restarted. Keep it
+# running: log why it exited and start it again after a short pause. BullMQ's
+# per-queue stall settings decide what happens to a job it was running.
 echo "Starting background workers for all queues..."
-node ace queue:work --all &
+(
+  while true; do
+    status=0
+    node ace queue:work --all || status=$?
+    echo "Background worker exited (status ${status}); restarting in 10 seconds..." >&2
+    sleep 10
+  done
+) &
 
 # Start the AdonisJS application
 echo "Starting AdonisJS application..."

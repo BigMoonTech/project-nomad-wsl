@@ -107,6 +107,16 @@ export class EmbedFileJob {
         )
       }
 
+      // Installed is not the same as reachable. Every chunk write below swallows its
+      // own error, so if Qdrant can't be reached each batch "succeeds" with 0 chunks
+      // and the chain walks the whole file storing nothing. Treat it like Ollama not
+      // being ready: a retryable error keeps this batch's offset and backs off.
+      const qdrantHealth = await ragService.checkQdrantHealth()
+      if (!qdrantHealth.online) {
+        logger.warn('[EmbedFileJob] Qdrant is not reachable yet. Will retry...')
+        throw new Error(qdrantHealth.message || 'Qdrant vector database is not reachable')
+      }
+
       logger.info(`[EmbedFileJob] Services ready. Processing file: ${fileName}`)
 
       // Anchor initial progress to where we are in the overall file. For a

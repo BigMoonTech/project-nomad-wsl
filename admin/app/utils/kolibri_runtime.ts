@@ -29,6 +29,9 @@ export function selectKolibriRuntimeImage(
   if (managed && canMigrateKolibriRuntime(image)) {
     if (!targetVersion) return NOMAD_KOLIBRI_IMAGE
     if (isNomadKolibriRelease(targetVersion)) return `${NOMAD_KOLIBRI_REPOSITORY}:${targetVersion}`
+    // A stale offer saved before the upgrade can still name a stock build with the
+    // blank-page bug. Install the patched runtime instead of reinstalling that bug.
+    if (/^0\.19\.[45]$/.test(targetVersion)) return NOMAD_KOLIBRI_IMAGE
   }
   if (!targetVersion) return image
   if (isNomadKolibriImage(image) && !isNomadKolibriRelease(targetVersion)) {
