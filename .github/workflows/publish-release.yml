@@ -26,7 +26,6 @@ jobs:
       cancel-in-progress: false
     env:
       GH_TOKEN: ${{ github.token }}
-      STATE_FILE: ${{ runner.temp }}/release-state.json
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -36,6 +35,8 @@ jobs:
       # Runs before signing in, so the image check sees what installs see.
       - name: Find the release and check its images
         id: check
+        env:
+          STATE_FILE: ${{ runner.temp }}/release-state.json
         run: node .github/scripts/release.mjs publish-check
       - if: steps.check.outputs.promote == 'true'
         uses: docker/login-action@v4
@@ -45,4 +46,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Move the image tags and publish
         if: steps.check.outputs.promote == 'true'
+        env:
+          STATE_FILE: ${{ runner.temp }}/release-state.json
         run: node .github/scripts/release.mjs publish-promote
