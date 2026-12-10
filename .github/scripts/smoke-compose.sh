@@ -87,6 +87,46 @@ boot
   echo "The worker did not finish the queued download" >&2
   exit 1
 '
+# Docker only supervises the web server, so the entrypoint restarts the worker
+# itself. Kill it, wait for a fresh one, and check it still processes new jobs.
+"${compose[@]}" exec -T admin sh -ec '
+  find_worker() {
+    for p in /proc/[0-9]*; do
+      cmd=$(tr "\0" " " < "$p/cmdline" 2>/dev/null) || continue
+      case "$cmd" in "node ace queue:work"*) echo "${p#/proc/}"; return 0 ;; esac
+    done
+    return 1
+  }
+  old=$(find_worker)
+  kill -9 "$old"
+  for i in $(seq 1 60); do
+    new=$(find_worker || true)
+    if [ -n "$new" ] && [ "$new" != "$old" ]; then exit 0; fi
+    sleep 1
+  done
+  echo "The worker was not restarted after it exited" >&2
+  exit 1
+'
+"${compose[@]}" exec -T admin node --input-type=module <<'NODE'
+import { Queue } from 'bullmq'
+const queue = new Queue('downloads', { connection: { host: process.env.REDIS_HOST, port: Number(process.env.REDIS_PORT) } })
+await queue.add('run-download', {
+  url: 'http://127.0.0.1:8080/favicon-16x16.png',
+  filepath: '/app/storage/worker-restart-smoke.png',
+}, { attempts: 10, backoff: { type: 'fixed', delay: 1000 } })
+await queue.close()
+NODE
+"${compose[@]}" exec -T admin sh -ec '
+  for i in $(seq 1 60); do
+    if test -f /app/storage/worker-restart-smoke.png; then
+      cmp /app/public/favicon-16x16.png /app/storage/worker-restart-smoke.png
+      exit 0
+    fi
+    sleep 1
+  done
+  echo "The restarted worker did not finish a new download" >&2
+  exit 1
+'
 if [[ $(uname -m) == x86_64 ]]; then
   value=$("${compose[@]}" exec -T mysql mysql -unomad_user -ptest -Ns nomad \
     -e "SELECT value FROM kv_store WHERE \`key\` = 'smoke.upgrade'")
