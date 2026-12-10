@@ -1,22 +1,27 @@
 // Tests for .github/scripts/release.mjs. Run with: node --test .github/scripts/release.test.mjs
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
 
 import {
   CANDIDATE_ASSET,
   GitHubClient,
   IMAGES,
+  NON_IMAGE_PATHS,
   REGISTRY,
   buildReleaseNotes,
   compareVersions,
   draft,
   formatUpstreamBody,
+  isNonImagePath,
   nextForkVersion,
   plan,
   platformDigests,
   publishCheck,
   publishPromote,
+  releaseTarget,
+  sameImages,
   upstreamChanges,
 } from './release.mjs'
 
@@ -190,6 +195,57 @@ describe('image checks', () => {
   })
 })
 
+describe('release commit', () => {
+  test('knows which paths never reach an image', () => {
+    assert.deepEqual(NON_IMAGE_PATHS, ['docs/**', 'CLAUDE.md', 'FAQ.md', '.github/**'])
+    for (const path of ['docs/a.md', 'CLAUDE.md', 'FAQ.md', '.github/workflows/x.yml']) {
+      assert.ok(isNonImagePath(path), path)
+    }
+    for (const path of ['README.md', 'admin/docs/release-notes.md', 'admin/CLAUDE.md', 'docs']) {
+      assert.ok(!isNonImagePath(path), path)
+    }
+  })
+
+  test('Release Candidate builds every merge to main, so the draft follows main', () => {
+    const workflow = readFileSync(
+      new URL('../workflows/release-candidate.yml', import.meta.url),
+      'utf8'
+    )
+    assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:/m)
+    assert.doesNotMatch(workflow, /paths(-ignore)?:/)
+  })
+
+  test('only counts a later commit with no image changes as the same images', async () => {
+    const compare = (result) => ({ compareCommits: async () => result })
+    const ahead = (...files) => compare({ status: 'ahead', files })
+    assert.equal((await sameImages(ahead({ filename: 'docs/a.md' }), OLD, HEAD)).same, true)
+    const renamed = await sameImages(
+      ahead({ filename: 'docs/a.md', previous_filename: 'admin/a.md' }),
+      OLD,
+      HEAD
+    )
+    assert.deepEqual(renamed, { same: false, changed: ['admin/a.md'] })
+    for (const status of ['behind', 'diverged']) {
+      assert.equal((await sameImages(compare({ status, files: [] }), OLD, HEAD)).same, false)
+    }
+    assert.equal((await sameImages(compare(null), OLD, HEAD)).same, false)
+    const many = Array.from({ length: 300 }, (_, index) => ({ filename: `docs/${index}.md` }))
+    assert.equal((await sameImages(ahead(...many), OLD, HEAD)).same, false)
+  })
+
+  test('tags the build commit while it is the head, and a pre-release tag as built', async () => {
+    const github = new FakeGitHub()
+    const main = await releaseTarget(github, { ref: 'refs/heads/main', commit: HEAD })
+    assert.equal(main.commit, HEAD)
+    const fromTag = await releaseTarget(github, { ref: 'refs/tags/rc', commit: OLD })
+    assert.equal(fromTag.commit, OLD)
+    await assert.rejects(
+      releaseTarget(github, { ref: 'refs/heads/gone', commit: OLD }),
+      /The branch gone/
+    )
+  })
+})
+
 // ---------------------------------------------------------------------------
 // Fakes for the command tests
 // ---------------------------------------------------------------------------
@@ -239,9 +295,32 @@ class FakeGitHub {
     this.releases = releases
     this.assets = new Map()
     this.tags = new Map()
+    this.branches = new Map([['main', HEAD]])
+    // Commits merged after HEAD: sha -> { parent, files }.
+    this.history = new Map()
+    // Commits that change a workflow file. Like GitHub, the fake refuses the Actions
+    // token a release or tag at one unless a branch or tag already points at it.
+    this.workflowCommits = new Set()
     this.calls = []
     this.nextId = 100
     this.generated = GENERATED
+  }
+
+  /** Merges a commit that changes `files` onto main. */
+  merge(sha, files) {
+    this.history.set(sha, { parent: this.branches.get('main'), files })
+    this.branches.set('main', sha)
+    if (files.some((file) => file.startsWith('.github/workflows/'))) this.workflowCommits.add(sha)
+    return sha
+  }
+
+  refuseWorkflowCommit(sha) {
+    const refs = [...this.branches.values(), ...this.tags.values()]
+    if (this.workflowCommits.has(sha) && !refs.includes(sha)) {
+      const error = new Error('GitHub failed with 403: Resource not accessible by integration')
+      error.status = 403
+      throw error
+    }
   }
 
   addRelease(fields, candidate) {
@@ -288,11 +367,15 @@ class FakeGitHub {
 
   async createRelease(data) {
     this.calls.push(['create', data])
+    if (!this.tags.has(data.tag_name)) this.refuseWorkflowCommit(data.target_commitish)
     return this.addRelease(data)
   }
 
   async updateRelease(id, data) {
     this.calls.push(['update', id, data])
+    if (data.target_commitish && !this.tags.has(data.tag_name)) {
+      this.refuseWorkflowCommit(data.target_commitish)
+    }
     const release = await this.getRelease(id)
     Object.assign(release, data)
     if (data.draft === false) {
@@ -322,6 +405,36 @@ class FakeGitHub {
 
   async tagCommit(tag) {
     return this.tags.get(tag) ?? null
+  }
+
+  async branchHead(branch) {
+    return this.branches.get(branch) ?? null
+  }
+
+  async compareCommits(base, head) {
+    const files = []
+    for (let sha = this.branches.get(head) ?? head; sha; sha = this.history.get(sha)?.parent) {
+      if (sha === base) {
+        const status = files.length || sha !== head ? 'ahead' : 'identical'
+        return { status, files: files.map((filename) => ({ filename, status: 'modified' })) }
+      }
+      files.push(...(this.history.get(sha)?.files ?? []))
+      if (!this.history.has(sha)) break
+    }
+    return { status: 'diverged', files: [] }
+  }
+
+  async createTag(tag, sha) {
+    this.calls.push(['create-tag', tag, sha])
+    if (this.tags.has(tag))
+      throw Object.assign(new Error('Reference already exists'), { status: 422 })
+    this.refuseWorkflowCommit(sha)
+    this.tags.set(tag, sha)
+  }
+
+  async deleteTag(tag) {
+    this.calls.push(['delete-tag', tag])
+    this.tags.delete(tag)
   }
 
   async uploadAsset(release, name, text) {
@@ -531,6 +644,7 @@ describe('draft', () => {
     existing.body = 'Josh wrote this\n'
 
     const newer = { ...plannedFor(), commit: 'c'.repeat(40), body: 'Newer generated notes\n' }
+    github.merge(newer.commit, ['admin/app/services/docker_service.ts'])
     const digests = Object.fromEntries(
       IMAGES.map((name) => [name, registry.push(name, `${name}-new`)])
     )
@@ -562,6 +676,62 @@ describe('draft', () => {
     assert.ok(!github.releases.includes(stale))
     assert.ok(github.releases.includes(handmade))
     assert.ok(github.releases.some((release) => release.draft && release.tag_name === 'v1.35.400'))
+  })
+
+  test('drafts at the head of main when the build commit changed a workflow', async () => {
+    // What stopped the first automated 1.35.301: the build commit merged a workflow
+    // fix, a CI-only merge moved main mid-build, and GitHub refused the old commit.
+    const github = publishedBaseline()
+    github.workflowCommits.add(HEAD)
+    const later = github.merge('e'.repeat(40), [
+      '.github/workflows/build-admin-on-pr.yml',
+      'docs/MAINTAINER_PLAYBOOK.md',
+    ])
+    await assert.rejects(
+      github.createRelease({ tag_name: 'v0', target_commitish: HEAD }),
+      /403/,
+      'the fake refuses a workflow commit with no branch or tag, like GitHub'
+    )
+    const registry = new FakeRegistry()
+    const ctx = draftContext(github, registry, buildCandidate(registry))
+    await draft(ctx)
+
+    const [made] = github.releases.filter((release) => release.draft)
+    assert.equal(made.target_commitish, later)
+    const record = JSON.parse(github.assets.get(made.assets[0].id))
+    assert.equal(record.commit, HEAD)
+    assert.equal(record.ref, 'refs/heads/main')
+    assert.match(ctx.messages.summary[0], /Built from: a{40}\n- Release commit: e{40}/)
+  })
+
+  test('leaves the draft to the newer run when main gained image changes', async () => {
+    const github = publishedBaseline()
+    github.merge('f'.repeat(40), ['admin/app/services/docker_service.ts', 'docs/a.md'])
+    const registry = new FakeRegistry()
+    const ctx = draftContext(github, registry, buildCandidate(registry))
+    assert.deepEqual(await draft(ctx), { superseded: true })
+    assert.ok(!github.calls.some(([kind]) => kind === 'create'))
+    assert.match(
+      ctx.messages.warning[0],
+      /not in these images \(admin\/app\/services\/docker_service\.ts\)/
+    )
+  })
+
+  test('looks again when main moves while the draft is made', async () => {
+    const github = publishedBaseline()
+    github.workflowCommits.add(HEAD)
+    const create = github.createRelease.bind(github)
+    github.createRelease = async (data) => {
+      if (!github.history.size) github.merge('9'.repeat(40), ['docs/a.md'])
+      return create(data)
+    }
+    const registry = new FakeRegistry()
+    await draft(draftContext(github, registry, buildCandidate(registry)))
+    const targets = github.calls
+      .filter(([kind]) => kind === 'create')
+      .map(([, data]) => data.target_commitish)
+    assert.deepEqual(targets, [HEAD, '9'.repeat(40)])
+    assert.equal(github.releases.find((release) => release.draft).target_commitish, '9'.repeat(40))
   })
 
   test('starts over when a release went out while the images were building', async () => {
@@ -667,7 +837,7 @@ describe('publish', () => {
       /No release is waiting/
     )
     const { github, registry } = await readyDraft()
-    github.releases.find((item) => item.draft).target_commitish = 'main'
+    github.releases.find((item) => item.draft).target_commitish = 'd'.repeat(40)
     await assert.rejects(
       publishCheck(context({ github, registry, env: { STATE_FILE: '/s' } })),
       /target was changed/
@@ -703,6 +873,100 @@ describe('publish', () => {
     assert.ok(!github.calls.some(([kind]) => kind === 'update'), 'the release is already public')
     assert.ok(registry.manifests.has(`${REGISTRY}/project-nomad-wsl:latest`))
     assert.equal(release.assets.length, 0)
+  })
+
+  test('tags the head of main when later merges only change docs or CI', async () => {
+    const { github, registry } = await readyDraft()
+    github.workflowCommits.add(HEAD)
+    const later = github.merge('e'.repeat(40), ['.github/workflows/publish-release.yml'])
+    const tag = registry.tag.bind(registry)
+    registry.tag = (source, targets) => {
+      assert.equal(github.tags.get('v1.35.301'), later, 'the git tag exists before images move')
+      return tag(source, targets)
+    }
+    const { ctx } = await publish(github, registry, { GITHUB_EVENT_NAME: 'workflow_dispatch' })
+
+    const release = github.releases.find((item) => item.tag_name === 'v1.35.301')
+    assert.equal(release.draft, false)
+    assert.equal(release.latest, true)
+    assert.equal(github.tags.get('v1.35.301'), later)
+    assert.equal(github.calls.find(([kind]) => kind === 'update')[2].target_commitish, later)
+    assert.match(ctx.messages.summary.at(-1), /Commit: e{40} \(images built from a{40}\)/)
+  })
+
+  test('stops before anything moves when main gained image changes', async () => {
+    const { github, registry } = await readyDraft()
+    github.merge('f'.repeat(40), ['install/entrypoint.sh'])
+    const ctx = context({
+      github,
+      registry,
+      env: { STATE_FILE: '/s', GITHUB_EVENT_NAME: 'workflow_dispatch' },
+    })
+    await assert.rejects(
+      publishCheck(ctx),
+      /not in these images \(install\/entrypoint\.sh\)\. Publish the draft from the newer Release Candidate run/
+    )
+    assert.equal(ctx.outputs.promote, undefined)
+  })
+
+  test('removes its git tag when the images cannot be moved', async () => {
+    const { github, registry } = await readyDraft()
+    registry.tag = () => {
+      throw new Error('denied: permission_denied')
+    }
+    await assert.rejects(
+      publish(github, registry, { GITHUB_EVENT_NAME: 'workflow_dispatch' }),
+      /permission_denied/
+    )
+    assert.ok(!github.tags.has('v1.35.301'))
+    assert.ok(github.calls.some(([kind]) => kind === 'delete-tag'))
+    assert.ok(github.releases.find((item) => item.tag_name === 'v1.35.301').draft)
+  })
+
+  test('moves nothing and points to the Releases page when GitHub refuses the tag', async () => {
+    const { github, registry } = await readyDraft()
+    github.createTag = async () => {
+      throw Object.assign(new Error('failed with 403: Resource not accessible by integration'), {
+        status: 403,
+      })
+    }
+    await assert.rejects(
+      publish(github, registry, { GITHUB_EVENT_NAME: 'workflow_dispatch' }),
+      /Could not create the tag v1\.35\.301 .*Nothing was published\. Publish the draft from the Releases page/
+    )
+    assert.ok(registry.calls.every(([kind]) => kind === 'inspect'))
+  })
+
+  test('reuses a tag left by an interrupted run, but not a stray one', async () => {
+    const { github, registry } = await readyDraft()
+    github.tags.set('v1.35.301', '7'.repeat(40))
+    await assert.rejects(
+      publishCheck(context({ github, registry, env: { STATE_FILE: '/s' } })),
+      /already exists at 7{40}, which does not match .* Delete the tag/
+    )
+    github.tags.set('v1.35.301', HEAD)
+    await publish(github, registry, { GITHUB_EVENT_NAME: 'workflow_dispatch' })
+    assert.ok(!github.calls.some(([kind]) => kind === 'create-tag'))
+    assert.equal(github.releases.find((item) => item.tag_name === 'v1.35.301').draft, false)
+  })
+
+  test('accepts a Releases page publish at a later docs-only commit only', async () => {
+    const { github, registry } = await readyDraft()
+    const release = github.releases.find((item) => item.draft)
+    release.draft = false
+    for (const other of github.releases) other.latest = other === release
+    const files = { '/event.json': JSON.stringify({ release: { id: release.id } }) }
+    const env = { STATE_FILE: '/s', GITHUB_EVENT_NAME: 'release', GITHUB_EVENT_PATH: '/event.json' }
+
+    github.tags.set('v1.35.301', github.merge('e'.repeat(40), ['docs/a.md']))
+    const state = await publishCheck(context({ github, registry, env, files }))
+    assert.equal(state.target, 'e'.repeat(40))
+
+    github.tags.set('v1.35.301', github.merge('f'.repeat(40), ['admin/package.json']))
+    await assert.rejects(
+      publishCheck(context({ github, registry, env, files })),
+      /published at f{40}, but its images were built from a{40}/
+    )
   })
 
   test('only checks the images of a release published by hand', async () => {
@@ -801,6 +1065,38 @@ describe('GitHub client', () => {
     assert.equal(calls[1].init.redirect, 'manual')
     assert.equal(calls[2].url, 'https://objects.example.test/file')
     assert.equal(calls[2].init.headers, undefined)
+  })
+
+  test('reads branch heads, compares commits and creates and deletes tags', async () => {
+    const { calls, fetchImpl } = fakeFetch([
+      { body: JSON.stringify({ object: { type: 'commit', sha: HEAD } }) },
+      { status: 404, body: '{}' },
+      { body: JSON.stringify({ status: 'ahead', files: [] }) },
+      { status: 201, body: JSON.stringify({ ref: 'refs/tags/v1' }) },
+      { status: 204 },
+      { status: 403, body: '{"message":"Resource not accessible by integration"}' },
+    ])
+    const github = client(fetchImpl)
+    assert.equal(await github.branchHead('main'), HEAD)
+    assert.equal(await github.branchHead('feature/x'), null)
+    assert.equal((await github.compareCommits(OLD, HEAD)).status, 'ahead')
+    await github.createTag('v1', HEAD)
+    await github.deleteTag('v1')
+    const refused = await github.createTag('v2', HEAD).catch((error) => error)
+    assert.equal(refused.status, 403)
+    const base = `https://api.github.test/repos/${REPO}/`
+    assert.deepEqual(
+      calls.map(({ url, init }) => `${init.method} ${url.replace(base, '')}`),
+      [
+        'GET git/ref/heads/main',
+        'GET git/ref/heads/feature/x',
+        `GET compare/${OLD}...${HEAD}`,
+        'POST git/refs',
+        'DELETE git/refs/tags/v1',
+        'POST git/refs',
+      ]
+    )
+    assert.deepEqual(JSON.parse(calls[3].init.body), { ref: 'refs/tags/v1', sha: HEAD })
   })
 
   test('resolves annotated and lightweight tags to commits', async () => {
