@@ -1,0 +1,169 @@
+name: Release Candidate
+
+# Each merge to main builds all six images and refreshes a single draft release
+# with the next fork version and generated notes. Installs see nothing until the
+# draft is published with the Publish Release workflow. See MAINTAINER_PLAYBOOK.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'CLAUDE.md'
+      - 'FAQ.md'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, no "v" prefix. Leave empty to pick the next fork version.'
+        required: false
+        type: string
+        default: ''
+      prerelease:
+        description: 'Draft a pre-release (needs a version such as 1.35.301-rc.1; :latest stays put)'
+        required: false
+        type: boolean
+        default: false
+
+# A newer merge replaces a candidate that is still building.
+concurrency:
+  group: release-candidate
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # generating release notes needs write access
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: admin/.node-version
+      - name: Pick the version and write the release notes
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          PLAN_DIR: ${{ runner.temp }}/release-plan
+        run: node .github/scripts/release.mjs plan
+      - if: steps.plan.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+          retention-days: 7
+
+  admin:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl
+      context: .
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+    secrets:
+      CREATOR_PACKS_APP_KEY: ${{ secrets.CREATOR_PACKS_APP_KEY }}
+
+  translate:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl-translate
+      context: install/nomad-translate
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+
+  ollama:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl-ollama
+      context: install/nomad-ollama
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+      cache: true
+
+  kolibri:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl-kolibri
+      context: install/nomad-kolibri
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+
+  sidecar-updater:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl-sidecar-updater
+      context: install/sidecar-updater
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+
+  disk-collector:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      image: project-nomad-wsl-disk-collector
+      context: install/sidecar-disk-collector
+      version: ${{ needs.plan.outputs.version }}
+      tag_latest: false
+      candidate: true
+
+  draft:
+    needs: [plan, admin, translate, ollama, kolibri, sidecar-updater, disk-collector]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create and update the draft release
+      actions: write # start a fresh candidate if a release went out mid-build
+    # Never edit the draft while Publish Release is publishing it.
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: admin/.node-version
+      - uses: docker/setup-buildx-action@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+      # This job never signs in to GHCR, so the image check sees what installs see.
+      - name: Check the images and refresh the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_FILE: ${{ runner.temp }}/release-plan/plan.json
+          IMAGE_DIGESTS: |
+            {
+              "project-nomad-wsl": "${{ needs.admin.outputs.digest }}",
+              "project-nomad-wsl-translate": "${{ needs.translate.outputs.digest }}",
+              "project-nomad-wsl-ollama": "${{ needs.ollama.outputs.digest }}",
+              "project-nomad-wsl-kolibri": "${{ needs.kolibri.outputs.digest }}",
+              "project-nomad-wsl-sidecar-updater": "${{ needs.sidecar-updater.outputs.digest }}",
+              "project-nomad-wsl-disk-collector": "${{ needs.disk-collector.outputs.digest }}"
+            }
+        run: node .github/scripts/release.mjs draft

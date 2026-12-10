@@ -15,6 +15,7 @@ This is the operations guide for maintaining the fork: how it's wired together, 
 Each release image uses one tag for native `linux/amd64` and `linux/arm64` builds. The images are published under `ghcr.io/bigmoontech/`:
 - `ghcr.io/bigmoontech/project-nomad-wsl` — the main admin/Command Center image
 - `ghcr.io/bigmoontech/project-nomad-wsl-translate` — optional offline translation service, built by the primary workflow
+- `ghcr.io/bigmoontech/project-nomad-wsl-kolibri` — Kolibri Gen 2 with the fork's blank-page backport, built by the primary workflow and pinned by the Command Center
 - `ghcr.io/bigmoontech/project-nomad-wsl-ollama` — ARM64 NVIDIA runtime with MLX/CUDA; the amd64 payload is upstream Ollama. Built by the primary workflow. Tags follow the NOMAD release; see [runtime selection and engine version](../install/nomad-ollama/README.md).
 - `ghcr.io/bigmoontech/project-nomad-wsl-sidecar-updater` — the updater sidecar (handles in-app updates)
 - `ghcr.io/bigmoontech/project-nomad-wsl-disk-collector` — the disk info collector sidecar
@@ -54,15 +55,17 @@ Each release image uses one tag for native `linux/amd64` and `linux/arm64` build
 These point at upstream so the fork inherits content updates automatically. Forking the data would mean mirroring gigabytes of map tiles.
 
 ### Active GitHub Actions Workflows
-1. **Build Primary Docker Image** (`build-primary-image.yml`) — manual trigger
-2. **Build Sidecar Updater Image** (`build-sidecar-updater.yml`) — manual trigger
-3. **Build Disk Collector Image** (`build-disk-collector.yml`) — manual trigger
-4. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts)
-5. **Validate Collection URLs** (`validate-collection-urls.yml`) — automatic on push to collections/
+1. **Release Candidate** (`release-candidate.yml`) — automatic on every merge to `main`: builds all six images under the `candidate` tag and refreshes one draft release. Also runs by hand to choose a version or draft a pre-release.
+2. **Publish Release** (`publish-release.yml`) — the publish button (manual trigger). Also runs when a release is published from the Releases page.
+3. **Build Primary Docker Image** (`build-primary-image.yml`) — manual trigger (manual release path)
+4. **Build Sidecar Updater Image** (`build-sidecar-updater.yml`) — manual trigger (manual release path)
+5. **Build Disk Collector Image** (`build-disk-collector.yml`) — manual trigger (manual release path)
+6. **Build Admin** (`build-admin-on-pr.yml`) — automatic on PR (sanity check, no artifacts). Also tests the release scripts and previews the next version and notes in the run summary.
+7. **Validate Collection URLs** (`validate-collection-urls.yml`) — automatic on push to collections/
 
 ### Removed Workflows
 - `build-translate-proxy.yml` — the fork builds Translated Library from the primary workflow on both architectures.
-- ~~`release.yml`~~ — Upstream's semantic-release automation. Required Crosstalk's `COSMISTACKBOT_ACCESS_TOKEN` and bot identity. Removed; we cut releases manually instead.
+- ~~`release.yml`~~ — Upstream's semantic-release automation. Required Crosstalk's `COSMISTACKBOT_ACCESS_TOKEN` and bot identity. Removed; the fork uses its own Release Candidate and Publish Release workflows, which need no extra secrets.
 
 ---
 
@@ -119,7 +122,39 @@ This works because upstream's SemVer patches (`.0`, `.1`, `.2`…) never reach 1
 
 ## Part 3: Releasing a New Version (The Standard Workflow)
 
-This is the playbook for shipping any new version, whether it's a tiny fix or a big feature merge.
+This is the playbook for shipping any new version, whether it's a tiny fix or a big feature merge. There are two paths. The automated one is recommended; the manual one (Steps 1–7 below) still works unchanged.
+
+### The automated release (recommended)
+
+Merge to `main` as usual. Everything else is prepared for you, and nothing reaches installs until you press the publish button.
+
+**What happens on every merge to `main`** (the **Release Candidate** workflow):
+1. It picks the next fork version from the latest release and the newest `## Version` in `admin/docs/release-notes.md` (upstream's notes), following Part 2. For example, 1.35.300 is followed by 1.35.301, and merging upstream 1.35.4 gives 1.35.400.
+2. It builds all six images for amd64 and arm64 with that version baked in, and tags them only `:candidate`. The `:<version>`, `:v<version>` and `:latest` tags don't move.
+3. It checks each image without signing in, as an install would. A package that GitHub created as private fails here, long before release day.
+4. It creates or refreshes one **draft release** for `v<version>` that targets the exact commit it built. The notes list the pull requests merged since the last release, the upstream release notes merged since then (contributor @-mentions removed, PR numbers linked to upstream), and the usual update instructions.
+
+A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new. Docs-only merges (`docs/`, `CLAUDE.md`, `FAQ.md`) don't start a build.
+
+**To release:**
+1. Open the draft on the [Releases page](https://github.com/BigMoonTech/project-nomad-wsl/releases). Edit the title and notes if you like; a one-line summary in the title reads well (`v1.35.301 — Kolibri offers fix`).
+2. Go to **Actions → Publish Release → Run workflow → Run workflow**. That's the button.
+
+Publish Release checks the images again without signing in, moves `:<version>` and `:v<version>` on all six images, then `:latest` (Command Center last), confirms every tag serves the images that were built, and only then publishes the release. Installs never see a release whose images aren't there yet. Then follow Steps 6 and 7 below to confirm the update.
+
+Pressing **Publish release** on the draft page also works: Publish Release then runs straight away and moves the tags within about a minute. The button in Actions is better because the release only appears once the images are in place.
+
+**Choosing a version or a pre-release:** run **Release Candidate** by hand from `main` and enter a version (for example `1.35.400`). For a pre-release, enter a version such as `1.35.301-rc.1` and tick **prerelease**; `:latest` then stays where it is and only Early Access installs see it.
+
+**If something fails:**
+- *Image check failed … could not be read without signing in:* the package is private. Open your [packages](https://github.com/BigMoonTech?tab=packages), choose the package named in the error, **Package settings → Change visibility → Public**, then **Re-run failed jobs**.
+- *A release went out while the candidate was building:* nothing to do. The candidate starts a fresh run from `main` for the next version.
+- *Publish Release stopped partway:* press **Re-run failed jobs**. Every step is safe to repeat, and the release stays a draft until all the tags are in place.
+- *The draft's target or tag was changed by hand:* Publish Release refuses it, because the images were built from another commit. Run Release Candidate again.
+
+Releases made by hand with the steps below keep working. When you publish one, Publish Release only checks that installs can pull all six images for that version, and removes an automated draft for the same version.
+
+### The manual release (fallback)
 
 ### Step 1: Make and commit your code changes
 Use Conventional Commits format:
@@ -152,7 +187,7 @@ For each:
 - **Tag latest:** ✅ check this (unless it's a pre-release/RC)
 - Click **Run workflow**
 
-Wait for all publish jobs in the three workflows, including Translate and Ollama in the primary workflow (five images total). Both platform builds must succeed for that image’s tags to move. Ollama's first ARM64 CUDA build is substantially longer; later builds can reuse its `buildcache-arm64` registry tag. Only releases from `main` write that cache; PRs only read it. Do not move the CUDA cache to GitHub Actions caching: it exceeds the default budget and layers are evicted before the cache can be restored. The primary workflow publishes and checks public access to both runtimes before building Command Center, so new installs cannot select an unpublished runtime. If the public-access check fails for a newly created package, make that package public and rerun the failed job.
+Wait for all publish jobs in the three workflows, including Translate, Ollama and Kolibri in the primary workflow (six images total). Both platform builds must succeed for that image’s tags to move. Ollama's first ARM64 CUDA build is substantially longer; later builds can reuse its `buildcache-arm64` registry tag. Only releases from `main` write that cache; PRs only read it. Do not move the CUDA cache to GitHub Actions caching: it exceeds the default budget and layers are evicted before the cache can be restored. The primary workflow publishes and checks public access to the runtime images before building Command Center, so new installs cannot select an unpublished runtime. If the public-access check fails for a newly created package, make that package public and rerun the failed job.
 
 ### Step 4: Verify images published
 
@@ -161,7 +196,7 @@ Check that all three runs succeeded on the same commit. For a stable release, ve
 ```bash
 set -e
 version=1.35.100
-for suffix in '' -sidecar-updater -disk-collector -translate -ollama; do
+for suffix in '' -sidecar-updater -disk-collector -translate -ollama -kolibri; do
   image="ghcr.io/bigmoontech/project-nomad-wsl${suffix}"
   digest=$(docker buildx imagetools inspect "$image:$version" --format '{{.Manifest.Digest}}')
   for alias in "v$version" latest; do
@@ -172,7 +207,7 @@ for suffix in '' -sidecar-updater -disk-collector -translate -ollama; do
 done
 ```
 
-On the first publication of each new package, set its visibility to **Public** in the GitHub package settings. Check all five images with full pulls on both architectures from a signed-out Docker client before publishing the GitHub Release.
+On the first publication of each new package, set its visibility to **Public** in the GitHub package settings. Check all six images with full pulls on both architectures from a signed-out Docker client before publishing the GitHub Release.
 
 For a prerelease, leave `tag_latest` off and verify only the versioned aliases.
 

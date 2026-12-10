@@ -18,9 +18,18 @@ on:
       cache:
         type: boolean
         default: false
+      candidate:
+        # Release Candidate builds: tag only :candidate. Version and latest tags
+        # move later, when the release is published.
+        type: boolean
+        default: false
     secrets:
       CREATOR_PACKS_APP_KEY:
         required: false
+    outputs:
+      digest:
+        description: Digest of the multi-platform image this run published
+        value: ${{ jobs.publish.outputs.digest }}
 
 env:
   IMAGE: ghcr.io/bigmoontech/${{ inputs.image }}
@@ -71,6 +80,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-24.04
+    outputs:
+      digest: ${{ steps.tag.outputs.digest }}
     steps:
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -84,13 +95,24 @@ jobs:
           merge-multiple: true
           path: digests
       - name: Tag both architectures together
+        id: tag
         env:
           VERSION: ${{ inputs.version }}
           TAG_LATEST: ${{ inputs.tag_latest }}
+          CANDIDATE: ${{ inputs.candidate }}
         run: |
-          tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:v$VERSION")
-          if [[ "$TAG_LATEST" == true ]]; then tags+=(-t "$IMAGE:latest"); fi
+          if [[ "$CANDIDATE" == true ]]; then
+            primary="$IMAGE:candidate"
+            tags=(-t "$primary")
+          else
+            primary="$IMAGE:$VERSION"
+            tags=(-t "$IMAGE:$VERSION" -t "$IMAGE:v$VERSION")
+            if [[ "$TAG_LATEST" == true ]]; then tags+=(-t "$IMAGE:latest"); fi
+          fi
           docker buildx imagetools create "${tags[@]}" \
             "$IMAGE@$(cat digests/amd64)" "$IMAGE@$(cat digests/arm64)"
-          docker buildx imagetools inspect "$IMAGE:$VERSION" --raw | jq -e '
-            [.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]'
+          # --raw prints the index exactly as stored, so its hash is the image digest.
+          docker buildx imagetools inspect "$primary" --raw > "$RUNNER_TEMP/index.json"
+          jq -e '
+            [.manifests[].platform | select(.os == "linux") | .architecture] | unique == ["amd64", "arm64"]' "$RUNNER_TEMP/index.json"
+          echo "digest=sha256:$(sha256sum "$RUNNER_TEMP/index.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
