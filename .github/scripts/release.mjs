@@ -391,6 +391,89 @@ function firstLine(error) {
 }
 
 // ---------------------------------------------------------------------------
+// The commit a release is tagged at
+// ---------------------------------------------------------------------------
+
+/**
+ * Paths that never reach an image. Release Candidate does not build for pushes that
+ * only touch these, so its paths-ignore list must match this one (a test checks).
+ */
+export const NON_IMAGE_PATHS = ['docs/**', 'CLAUDE.md', 'FAQ.md', '.github/**']
+
+export function isNonImagePath(path) {
+  return NON_IMAGE_PATHS.some((pattern) =>
+    pattern.endsWith('/**') ? path.startsWith(pattern.slice(0, -2)) : path === pattern
+  )
+}
+
+const shortSha = (sha) => String(sha ?? '').slice(0, 7)
+const branchOf = (ref) => /^refs\/heads\/(.+)$/.exec(ref ?? 'refs/heads/main')?.[1] ?? null
+
+/**
+ * Whether `later` holds the same image inputs as the build commit: it is that commit,
+ * or a descendant that only changed NON_IMAGE_PATHS. `changed` lists the paths that
+ * would change an image.
+ */
+export async function sameImages(github, commit, later) {
+  if (!later) return { same: false, changed: [] }
+  if (later === commit) return { same: true, changed: [] }
+  const comparison = await github.compareCommits(commit, later)
+  if (!comparison || !['ahead', 'identical'].includes(comparison.status)) {
+    return { same: false, changed: [`${later} does not come after ${shortSha(commit)}`] }
+  }
+  const files = comparison.files ?? []
+  // GitHub lists at most 300 files, so a longer diff cannot be checked.
+  if (files.length >= 300) return { same: false, changed: [`${files.length}+ files`] }
+  const changed = files
+    .flatMap((file) => [file.filename, file.previous_filename])
+    .filter((path) => path && !isNonImagePath(path))
+  return { same: changed.length === 0, changed: [...new Set(changed)] }
+}
+
+/**
+ * Where to tag a release built from `commit` on `ref`.
+ *
+ * GitHub will not let the Actions token create a release or tag at a commit that
+ * changes a workflow file unless a branch or tag already points at that commit
+ * (GitHub changelog, 2023-11-02). The build commit stops being the head of main as
+ * soon as anything else merges, so the release goes on the branch's current head
+ * instead, as long as everything merged since only touched NON_IMAGE_PATHS. Returns
+ * `commit: null` with the image changes when the branch has moved past the images.
+ */
+export async function releaseTarget(github, { ref, commit }) {
+  const branch = branchOf(ref)
+  // Built from a tag (a pre-release): that tag already points at the commit.
+  if (!branch) return { commit, branch: null, changed: [] }
+  const head = await github.branchHead(branch)
+  if (!head) throw new Error(`The branch ${branch} that ${shortSha(commit)} was built from is gone`)
+  const check = await sameImages(github, commit, head)
+  return { commit: check.same ? head : null, branch, head, changed: check.changed }
+}
+
+function movedOnMessage(target, commit) {
+  const files = target.changed.slice(0, 10).join(', ')
+  const more = target.changed.length > 10 ? ` and ${target.changed.length - 10} more` : ''
+  return `${target.branch} has changes since ${shortSha(commit)} that are not in these images (${files}${more})`
+}
+
+/**
+ * Runs `action(commit)` at the release target, which is looked up again if GitHub
+ * refuses because the branch moved. `known` is a target that was just looked up.
+ */
+async function atReleaseTarget(github, candidate, action, known = null) {
+  for (let attempt = 1; ; attempt++) {
+    const target = attempt === 1 && known ? known : await releaseTarget(github, candidate)
+    if (!target.commit) return { target }
+    try {
+      return { target, result: await action(target.commit) }
+    } catch (error) {
+      // 403 here means the target stopped being a branch head before GitHub saw it.
+      if (error.status !== 403 || attempt >= 3) throw error
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
 
@@ -513,6 +596,7 @@ export async function plan(ctx) {
     version,
     tag,
     commit,
+    ref: env.GITHUB_REF || 'refs/heads/main',
     previous_tag: previousTag,
     upstream_version: upstream.headVersion,
     prerelease,
@@ -565,6 +649,16 @@ export async function draft(ctx) {
     return { restarted: true }
   }
 
+  const source = { ref: planned.ref ?? 'refs/heads/main', commit: planned.commit }
+  const ahead = await releaseTarget(github, source)
+  if (!ahead.commit) {
+    // A push with image changes starts its own Release Candidate run, which drafts.
+    out.warning(
+      `Not drafting ${planned.tag}: ${movedOnMessage(ahead, planned.commit)}. The newer Release Candidate run drafts the release; if none is running, run Release Candidate again.`
+    )
+    return { superseded: true }
+  }
+
   const releases = await github.listReleases()
   const automated = releases.filter((release) => release.draft && hasCandidate(release))
   const existing = automated.find((release) => release.tag_name === planned.tag) ?? null
@@ -587,6 +681,7 @@ export async function draft(ctx) {
     version: planned.version,
     tag: planned.tag,
     commit: planned.commit,
+    ref: source.ref,
     previous_tag: planned.previous_tag,
     prerelease: planned.prerelease,
     images: Object.fromEntries(IMAGES.map((name) => [name, images[name].digest])),
@@ -595,45 +690,43 @@ export async function draft(ctx) {
       : null,
   }
 
-  let release
-  let keptBody = false
-  let keptTitle = false
+  let previous = null
   if (existing) {
-    let previous = null
     const asset = existing.assets.find((item) => item.name === CANDIDATE_ASSET)
     try {
       previous = JSON.parse(await github.downloadAsset(asset.id))
     } catch {
       out.warning('Could not read the previous candidate record; replacing the draft notes.')
     }
-    keptTitle = Boolean(previous && existing.name !== previous.generated_title)
-    keptBody = Boolean(previous && sha256(existing.body) !== previous.generated_body_sha256)
-    release = await github.updateRelease(existing.id, {
-      tag_name: planned.tag,
-      target_commitish: planned.commit,
-      name: keptTitle ? existing.name : planned.title,
-      body: keptBody ? existing.body : planned.body,
-      draft: true,
-      prerelease: planned.prerelease,
-    })
-    candidate.generated_title = keptTitle ? previous.generated_title : release.name
-    candidate.generated_body_sha256 = keptBody
-      ? previous.generated_body_sha256
-      : sha256(release.body)
-    for (const item of existing.assets.filter((entry) => entry.name === CANDIDATE_ASSET)) {
-      await github.deleteAsset(item.id)
-    }
-  } else {
-    release = await github.createRelease({
-      tag_name: planned.tag,
-      target_commitish: planned.commit,
-      name: planned.title,
-      body: planned.body,
-      draft: true,
-      prerelease: planned.prerelease,
-    })
-    candidate.generated_title = release.name
-    candidate.generated_body_sha256 = sha256(release.body)
+  }
+  const keptTitle = Boolean(previous && existing.name !== previous.generated_title)
+  const keptBody = Boolean(previous && sha256(existing.body) !== previous.generated_body_sha256)
+  const fields = {
+    tag_name: planned.tag,
+    name: keptTitle ? existing.name : planned.title,
+    body: keptBody ? existing.body : planned.body,
+    draft: true,
+    prerelease: planned.prerelease,
+  }
+  const { target, result: release } = await atReleaseTarget(
+    github,
+    source,
+    (commit) =>
+      existing
+        ? github.updateRelease(existing.id, { ...fields, target_commitish: commit })
+        : github.createRelease({ ...fields, target_commitish: commit }),
+    ahead
+  )
+  if (!release) {
+    out.warning(
+      `Not drafting ${planned.tag}: ${movedOnMessage(target, planned.commit)}. The newer Release Candidate run drafts the release.`
+    )
+    return { superseded: true }
+  }
+  candidate.generated_title = keptTitle ? previous.generated_title : release.name
+  candidate.generated_body_sha256 = keptBody ? previous.generated_body_sha256 : sha256(release.body)
+  for (const item of (existing?.assets ?? []).filter((entry) => entry.name === CANDIDATE_ASSET)) {
+    await github.deleteAsset(item.id)
   }
   await github.uploadAsset(release, CANDIDATE_ASSET, `${JSON.stringify(candidate, null, 2)}\n`)
 
@@ -643,6 +736,11 @@ export async function draft(ctx) {
     '',
     `- Draft release: ${release.html_url}`,
     `- Built from: ${planned.commit}`,
+    ...(target.commit === planned.commit
+      ? []
+      : [
+          `- Release commit: ${target.commit}, the head of ${target.branch} (later commits only change docs or CI)`,
+        ]),
     `- To publish: [Publish Release](${server}/${env.GITHUB_REPOSITORY}/actions/workflows/${PUBLISH_WORKFLOW}) → Run workflow`,
     '',
     '| Image | Candidate digest |',
@@ -724,25 +822,47 @@ export async function publishCheck(ctx) {
     )
   }
 
+  const source = { ref: candidate.ref ?? 'refs/heads/main', commit: candidate.commit }
   const tagCommit = await github.tagCommit(tag)
+  let target
   if (mode === 'draft') {
-    if (release.target_commitish !== candidate.commit) {
+    if (
+      release.target_commitish !== candidate.commit &&
+      !(await sameImages(github, candidate.commit, release.target_commitish)).same
+    ) {
       throw new Error(
         `The draft's target was changed to ${release.target_commitish}, but its images were built from ${candidate.commit}. Run Release Candidate again.`
       )
     }
     if (await github.publishedReleaseByTag(tag)) throw new Error(`${tag} is already released`)
-    if (tagCommit && tagCommit !== candidate.commit) {
-      throw new Error(`The tag ${tag} already exists at ${tagCommit}, not at ${candidate.commit}`)
+    if (tagCommit) {
+      // Left by an earlier Publish Release run that stopped part way.
+      if (!(await sameImages(github, candidate.commit, tagCommit)).same) {
+        throw new Error(
+          `The tag ${tag} already exists at ${tagCommit}, which does not match the images built from ${candidate.commit}. Delete the tag, then run this again.`
+        )
+      }
+      target = tagCommit
+    } else {
+      const found = await releaseTarget(github, source)
+      if (!found.commit) {
+        throw new Error(
+          `${movedOnMessage(found, candidate.commit)}. Publish the draft from the newer Release Candidate run instead; if that run failed, run Release Candidate again.`
+        )
+      }
+      target = found.commit
     }
     const latest = await github.latestRelease()
     if (latest && !release.prerelease && compareVersions(candidate.version, latest.tag_name) <= 0) {
       throw new Error(`${tag} is not newer than the latest release, ${latest.tag_name}`)
     }
-  } else if (tagCommit !== candidate.commit) {
-    throw new Error(
-      `${tag} was published at ${tagCommit ?? 'an unknown commit'}, but its images were built from ${candidate.commit}. Mark the release as a draft again and run Release Candidate.`
-    )
+  } else {
+    if (!(await sameImages(github, candidate.commit, tagCommit)).same) {
+      throw new Error(
+        `${tag} was published at ${tagCommit ?? 'an unknown commit'}, but its images were built from ${candidate.commit}. Mark the release as a draft again and run Release Candidate.`
+      )
+    }
+    target = tagCommit
   }
 
   const setLatest =
@@ -755,6 +875,9 @@ export async function publishCheck(ctx) {
     tag,
     version: candidate.version,
     commit: candidate.commit,
+    ref: source.ref,
+    target,
+    tag_exists: Boolean(tagCommit),
     prerelease: Boolean(release.prerelease),
     set_latest: setLatest,
     asset_id: asset.id,
@@ -763,7 +886,7 @@ export async function publishCheck(ctx) {
   ctx.writeFile(required(env, 'STATE_FILE'), `${JSON.stringify(state, null, 2)}\n`)
   out.setOutput('promote', 'true')
   out.info(
-    `Ready to publish ${tag} from ${candidate.commit}${setLatest ? ' as the latest release' : ''}.`
+    `Ready to publish ${tag} at ${target}${target === candidate.commit ? '' : ` (images built from ${candidate.commit})`}${setLatest ? ' as the latest release' : ''}.`
   )
   return state
 }
@@ -775,40 +898,82 @@ export async function publishPromote(ctx) {
   const versionAliases = [state.version, `v${state.version}`]
   const reference = (name, alias) => `${REGISTRY}/${name}:${alias}`
   const source = (name) => `${REGISTRY}/${name}@${state.images[name].digest}`
-
-  // Version tags first: no install looks for them until the release is public.
-  for (const name of IMAGES) {
-    registry.tag(
-      source(name),
-      versionAliases.map((alias) => reference(name, alias))
-    )
-  }
-  // Fresh installs pull :latest, so it moves only once every version tag is in place,
-  // with the Command Center last.
-  if (state.set_latest) {
-    for (const name of IMAGES) registry.tag(source(name), [reference(name, 'latest')])
-  }
   const aliases = state.set_latest ? [...versionAliases, 'latest'] : versionAliases
-  for (const name of IMAGES) {
-    for (const alias of aliases) {
-      verifyAlias(registry, reference(name, alias), state.images[name].platforms)
+
+  // The git tag goes first, so that if GitHub refuses it nothing has moved yet.
+  let target = state.target
+  let createdTag = false
+  if (state.mode === 'draft' && !state.tag_exists) {
+    let tagged
+    try {
+      tagged = await atReleaseTarget(github, state, async (commit) => {
+        await github.createTag(state.tag, commit)
+        return commit
+      })
+    } catch (error) {
+      throw new Error(
+        `Could not create the tag ${state.tag} (${firstLine(error)}). Nothing was published. Publish the draft from the Releases page instead; this workflow then moves the image tags by itself.`
+      )
     }
+    if (!tagged.result) {
+      throw new Error(
+        `${movedOnMessage(tagged.target, state.commit)}. Nothing was published. Publish the draft from the newer Release Candidate run instead.`
+      )
+    }
+    target = tagged.result
+    createdTag = true
+  }
+
+  try {
+    // Version tags first: no install looks for them until the release is public.
+    for (const name of IMAGES) {
+      registry.tag(
+        source(name),
+        versionAliases.map((alias) => reference(name, alias))
+      )
+    }
+    // Fresh installs pull :latest, so it moves only once every version tag is in place,
+    // with the Command Center last.
+    if (state.set_latest) {
+      for (const name of IMAGES) registry.tag(source(name), [reference(name, 'latest')])
+    }
+    for (const name of IMAGES) {
+      for (const alias of aliases) {
+        verifyAlias(registry, reference(name, alias), state.images[name].platforms)
+      }
+    }
+  } catch (error) {
+    if (createdTag) {
+      try {
+        await github.deleteTag(state.tag)
+      } catch (cleanup) {
+        out.warning(`Could not remove the tag ${state.tag}: ${firstLine(cleanup)}`)
+      }
+    }
+    throw error
   }
 
   let url = state.html_url
   if (state.mode === 'draft') {
-    const published = await github.updateRelease(state.release_id, {
-      tag_name: state.tag,
-      target_commitish: state.commit,
-      draft: false,
-      prerelease: state.prerelease,
-      make_latest: state.set_latest ? 'true' : 'false',
-    })
+    let published
+    try {
+      published = await github.updateRelease(state.release_id, {
+        tag_name: state.tag,
+        target_commitish: target,
+        draft: false,
+        prerelease: state.prerelease,
+        make_latest: state.set_latest ? 'true' : 'false',
+      })
+    } catch (error) {
+      throw new Error(
+        `The images are live, but GitHub did not publish ${state.tag} (${firstLine(error)}). Run Publish Release again, or publish the draft from the Releases page.`
+      )
+    }
     if (published.draft) throw new Error(`GitHub kept ${state.tag} as a draft`)
     url = published.html_url
     const tagCommit = await github.tagCommit(state.tag)
-    if (tagCommit && tagCommit !== state.commit) {
-      out.warning(`The tag ${state.tag} points at ${tagCommit}, expected ${state.commit}`)
+    if (tagCommit && tagCommit !== target) {
+      out.warning(`The tag ${state.tag} points at ${tagCommit}, expected ${target}`)
     }
   }
   try {
@@ -822,7 +987,7 @@ export async function publishPromote(ctx) {
       `### Published ${state.tag}`,
       '',
       `- Release: ${url}`,
-      `- Commit: ${state.commit}`,
+      `- Commit: ${target}${target === state.commit ? '' : ` (images built from ${state.commit})`}`,
       `- Tags moved: ${aliases.map((alias) => `\`${alias}\``).join(', ')} on all ${IMAGES.length} images`,
       '',
     ].join('\n')
@@ -845,6 +1010,7 @@ async function removeAutomatedDrafts(github, out, tag) {
 // ---------------------------------------------------------------------------
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const encodePath = (value) => String(value).split('/').map(encodeURIComponent).join('/')
 
 export class GitHubClient {
   constructor({
@@ -900,9 +1066,11 @@ export class GitHubClient {
       if (allowNotFound && response.status === 404) return null
       if (!response.ok) {
         const text = await response.text()
-        throw new Error(
+        const error = new Error(
           `GitHub ${method} ${url} failed with ${response.status}: ${text.slice(0, 500)}`
         )
+        error.status = response.status
+        throw error
       }
       if (response.status === 204) return null
       const text = await response.text()
@@ -950,6 +1118,28 @@ export class GitHubClient {
 
   dispatchWorkflow(workflow, ref) {
     return this.request('POST', `actions/workflows/${workflow}/dispatches`, { body: { ref } })
+  }
+
+  async branchHead(branch) {
+    const ref = await this.request('GET', `git/ref/heads/${encodePath(branch)}`, {
+      allowNotFound: true,
+    })
+    return ref?.object?.sha ?? null
+  }
+
+  /** null when GitHub cannot compare the two (an unknown commit or branch). */
+  compareCommits(base, head) {
+    return this.request('GET', `compare/${encodePath(base)}...${encodePath(head)}`, {
+      allowNotFound: true,
+    })
+  }
+
+  createTag(tag, sha) {
+    return this.request('POST', 'git/refs', { body: { ref: `refs/tags/${tag}`, sha } })
+  }
+
+  deleteTag(tag) {
+    return this.request('DELETE', `git/refs/tags/${encodePath(tag)}`)
   }
 
   async tagCommit(tag) {

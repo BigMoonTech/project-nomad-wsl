@@ -132,7 +132,7 @@ Merge to `main` as usual. Everything else is prepared for you, and nothing reach
 1. It picks the next fork version from the latest release and the newest `## Version` in `admin/docs/release-notes.md` (upstream's notes), following Part 2. For example, 1.35.300 is followed by 1.35.301, and merging upstream 1.35.4 gives 1.35.400.
 2. It builds all six images for amd64 and arm64 with that version baked in, and tags them only `:candidate`. The `:<version>`, `:v<version>` and `:latest` tags don't move.
 3. It checks each image without signing in, as an install would. A package that GitHub created as private fails here, long before release day.
-4. It creates or refreshes one **draft release** for `v<version>` that targets the exact commit it built. The notes list the pull requests merged since the last release, the upstream release notes merged since then (contributor @-mentions removed, PR numbers linked to upstream), and the usual update instructions.
+4. It creates or refreshes one **draft release** for `v<version>` on the commit it built. The notes list the pull requests merged since the last release, the upstream release notes merged since then (contributor @-mentions removed, PR numbers linked to upstream), and the usual update instructions.
 
 A newer merge cancels a candidate that is still building and replaces the draft. If you edited the draft's title or notes, your edits are kept; the run's summary then holds the freshly generated notes so you can copy in anything new. Merges that only touch docs or `.github/` (`docs/`, `CLAUDE.md`, `FAQ.md`, workflows, CI scripts) don't start a build, because they can't change an image. Run Release Candidate by hand if one of them should refresh the draft.
 
@@ -140,7 +140,9 @@ A newer merge cancels a candidate that is still building and replaces the draft.
 1. Open the draft on the [Releases page](https://github.com/BigMoonTech/project-nomad-wsl/releases). Edit the title and notes if you like; a one-line summary in the title reads well (`v1.35.301 — Kolibri offers fix`).
 2. Go to **Actions → Publish Release → Run workflow → Run workflow**. That's the button.
 
-Publish Release checks the images again without signing in, moves `:<version>` and `:v<version>` on all six images, then `:latest` (Command Center last), confirms every tag serves the images that were built, and only then publishes the release. Installs never see a release whose images aren't there yet. Then follow Steps 6 and 7 below to confirm the update.
+Publish Release checks the images again without signing in, creates the git tag, moves `:<version>` and `:v<version>` on all six images, then `:latest` (Command Center last), confirms every tag serves the images that were built, and only then publishes the release. Installs never see a release whose images aren't there yet. Then follow Steps 6 and 7 below to confirm the update.
+
+**Which commit gets the tag:** the commit the images were built from, or the newest commit on `main` if everything merged since only touched docs or `.github/`. GitHub doesn't let a workflow tag an older commit that changed a workflow file, and those later commits can't change an image, so the release goes on the newest one. If `main` has gained changes that would change an image, Publish Release stops before anything moves; publish the draft from the newer Release Candidate run instead.
 
 Pressing **Publish release** on the draft page also works: Publish Release then runs straight away and moves the tags within about a minute. The button in Actions is better because the release only appears once the images are in place.
 
@@ -150,7 +152,8 @@ Pressing **Publish release** on the draft page also works: Publish Release then 
 - *Image check failed … could not be read without signing in:* the package is private. Open your [packages](https://github.com/BigMoonTech?tab=packages), choose the package named in the error, **Package settings → Change visibility → Public**, then **Re-run failed jobs**.
 - *A release went out while the candidate was building:* nothing to do. The candidate starts a fresh run from `main` for the next version.
 - *Publish Release stopped partway:* press **Re-run failed jobs**. Every step is safe to repeat, and the release stays a draft until all the tags are in place.
-- *The draft's target or tag was changed by hand:* Publish Release refuses it, because the images were built from another commit. Run Release Candidate again.
+- *Could not create the tag:* nothing was published. Press **Publish release** on the draft page instead; Publish Release then moves the image tags by itself.
+- *The draft's target or tag was changed by hand:* Publish Release refuses it when that commit has image changes the build didn't have. Run Release Candidate again.
 
 Releases made by hand with the steps below keep working. When you publish one, Publish Release only checks that installs can pull all six images for that version, and removes an automated draft for the same version.
 
