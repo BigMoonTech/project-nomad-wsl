@@ -55,6 +55,36 @@ export default class VersionCheckProvider {
       } catch (err: any) {
         logger.warn(`[VersionCheckProvider] Self-heal skipped: ${err?.message ?? err}`)
       }
+
+      await this.refreshServiceUpdatesAfterUpgrade()
     })
+  }
+
+  /**
+   * Service update offers (`services.available_update_version`) are computed by the
+   * Command Center version that ran the last check. After an upgrade they can be stale:
+   * a release that ships a patched service image would otherwise still offer the old
+   * upstream tag until the nightly check. Queue one check per new version. The worker
+   * does the registry calls, with its own retries, so restarts never repeat it.
+   */
+  private async refreshServiceUpdatesAfterUpgrade() {
+    try {
+      const { default: KVStore } = await import('#models/kv_store')
+      const { SystemService } = await import('#services/system_service')
+      const current = SystemService.getAppVersion()
+      if (current === 'dev' || current === '0.0.0') return
+
+      const checked = await KVStore.getValue('system.serviceUpdatesCheckedVersion')
+      if (checked === current) return
+
+      const { CheckServiceUpdatesJob } = await import('#jobs/check_service_updates_job')
+      await CheckServiceUpdatesJob.dispatch()
+      await KVStore.setValue('system.serviceUpdatesCheckedVersion', current)
+      logger.info(
+        `[VersionCheckProvider] Queued a service update check for version ${current} (last: ${checked ?? 'none'})`
+      )
+    } catch (err: any) {
+      logger.warn(`[VersionCheckProvider] Service update refresh skipped: ${err?.message ?? err}`)
+    }
   }
 }

@@ -51,3 +51,20 @@ test('explicit upstream updates retain their repository and managed tags are val
     assert.equal(isNomadKolibriRelease(tag), false)
   assert.equal(isNomadKolibriRelease('1.35.300'), true)
 })
+
+test('a stale stock offer installs the patched runtime instead of the buggy build', () => {
+  for (const image of ['learningequality/kolibri:0.19.4', 'learningequality/kolibri:0.19.5']) {
+    for (const tag of ['0.19.4', '0.19.5'])
+      assert.equal(selectKolibriRuntimeImage(image, true, tag), NOMAD_KOLIBRI_IMAGE)
+    // User-modified or custom installs keep the exact upstream tag they asked for.
+    assert.equal(
+      selectKolibriRuntimeImage(image, false, '0.19.5'),
+      'learningequality/kolibri:0.19.5'
+    )
+  }
+  // Newer upstream tags are never rewritten.
+  assert.equal(
+    selectKolibriRuntimeImage('learningequality/kolibri:0.19.5', true, '0.19.6'),
+    'learningequality/kolibri:0.19.6'
+  )
+})
